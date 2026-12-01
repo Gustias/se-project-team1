@@ -55,6 +55,37 @@ namespace BookClub.Api.Migrations
                     b.ToTable("Books");
                 });
 
+            modelBuilder.Entity("BookClub.Api.Models.BookClub", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CreatedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("BookClubs");
+                });
+
             modelBuilder.Entity("BookClub.Api.Models.BookRatingEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -83,6 +114,33 @@ namespace BookClub.Api.Migrations
                         {
                             t.HasCheckConstraint("CK_BookRatingEntries_Rating", "\"Rating\" >= 1 AND \"Rating\" <= 5");
                         });
+                });
+
+            modelBuilder.Entity("BookClub.Api.Models.ClubMembership", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookClubId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("BookClubId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("ClubMemberships");
                 });
 
             modelBuilder.Entity("BookClub.Api.Models.ReadingLog", b =>
@@ -363,6 +421,25 @@ namespace BookClub.Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("BookClub.Api.Models.BookClub", b =>
+                {
+                    b.HasOne("BookClub.Api.Models.Book", "Book")
+                        .WithMany("BookClubs")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookClub.Api.Models.User", "CreatedByUser")
+                        .WithMany("CreatedBookClubs")
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("CreatedByUser");
+                });
+
             modelBuilder.Entity("BookClub.Api.Models.BookRatingEntry", b =>
                 {
                     b.HasOne("BookClub.Api.Models.Book", "Book")
@@ -378,6 +455,25 @@ namespace BookClub.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Book");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("BookClub.Api.Models.ClubMembership", b =>
+                {
+                    b.HasOne("BookClub.Api.Models.BookClub", "BookClub")
+                        .WithMany("Memberships")
+                        .HasForeignKey("BookClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BookClub.Api.Models.User", "User")
+                        .WithMany("ClubMemberships")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("BookClub");
 
                     b.Navigation("User");
                 });
@@ -473,6 +569,8 @@ namespace BookClub.Api.Migrations
 
             modelBuilder.Entity("BookClub.Api.Models.Book", b =>
                 {
+                    b.Navigation("BookClubs");
+
                     b.Navigation("BookRatings");
 
                     b.Navigation("ReadingLogs");
@@ -480,9 +578,18 @@ namespace BookClub.Api.Migrations
                     b.Navigation("ReadingProgresses");
                 });
 
+            modelBuilder.Entity("BookClub.Api.Models.BookClub", b =>
+                {
+                    b.Navigation("Memberships");
+                });
+
             modelBuilder.Entity("BookClub.Api.Models.User", b =>
                 {
                     b.Navigation("BookRatings");
+
+                    b.Navigation("ClubMemberships");
+
+                    b.Navigation("CreatedBookClubs");
 
                     b.Navigation("ReadingLogs");
 
