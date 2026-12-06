@@ -1,0 +1,102 @@
+
+.bc-theme {
+  --bc-bg: #f7f6f2;
+  --bc-surface: #ffffff;
+  --bc-surface-muted: #eeeee7;
+
+  --bc-primary: #29483f;
+  --bc-primary-hover: #1c362e;
+  --bc-primary-soft: #e4ede7;
+
+  --bc-text: #202a25;
+  --bc-text-secondary: #65736b;
+  --bc-border: #e0e4dd;
+
+  --bc-danger: #b94a48;
+  --bc-accent: #c4a574;
+
+  --bc-radius-sm: 8px;
+  --bc-radius-md: 14px;
+  --bc-radius-lg: 22px;
+  --bc-radius-xl: 32px;
+
+  --bc-shadow-sm: 0 2px 8px rgba(28, 54, 46, 0.05);
+  --bc-shadow-md: 0 8px 28px rgba(28, 54, 46, 0.08);
+  --bc-shadow-lg: 0 20px 60px rgba(28, 54, 46, 0.12);
+
+  --bc-font: "Inter", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --bc-font-display: Georgia, "Times New Roman", serif;
+
+  --bc-transition: 180ms ease;
+
+  color: var(--bc-text);
+  font-family: var(--bc-font);
+  line-height: 1.5;
+}
+
+.bc-theme *,
+.bc-theme *::before,
+.bc-theme *::after {
+  box-sizing: border-box;
+}
+
+.bc-theme button,
+.bc-theme input,
+.bc-theme select,
+.bc-theme textarea {
+  font: inherit;
+}
+
+.bc-theme button {
+  cursor: pointer;
+}
+
+.bc-theme button:disabled {
+  cursor: not-allowed;
+}
+
+.bc-theme :focus-visible {
+  outline: 3px solid #839f90;
+  outline-offset: 4px;
+}
+
+.bc-theme ::selection {
+  background: var(--bc-primary-soft);
+  color: var(--bc-primary);
+}
+
+@keyframes bc-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bc-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes bc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-theme *,
+  .bc-theme *::before,
+  .bc-theme *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
