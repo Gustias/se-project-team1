@@ -7,8 +7,23 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Grafana.OpenTelemetry;
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddOpenTelemetry()
+    .WithTracing(configure =>
+    {
+        configure.UseGrafana();
+    })
+    .WithMetrics(configure =>
+    {
+        configure.UseGrafana();
+    });
+builder.Logging.AddOpenTelemetry(options =>
+{
+    options.UseGrafana();
+});
 
 builder.Services.AddControllersWithViews(options =>
 {
