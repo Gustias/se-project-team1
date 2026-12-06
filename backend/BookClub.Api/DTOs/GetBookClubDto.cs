@@ -10,4 +10,8 @@ public class GetBookClubDto
     public int CreatedByUserId { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public int MemberCount { get; set; }
+    public string? BookAuthor { get; set; }
+    public string? BookExternalId { get; set; }
+    public string? BookIsbn13 { get; set; }
+    public string? BookIsbn10 { get; set; }
 }

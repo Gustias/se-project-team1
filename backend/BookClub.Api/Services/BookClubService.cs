@@ -27,7 +27,11 @@ public class BookClubService
             BookTitle = club.Book.Title,
             CreatedByUserId = club.CreatedByUserId,
             CreatedAtUtc = club.CreatedAtUtc,
-            MemberCount = club.Memberships.Count
+            MemberCount = club.Memberships.Count,
+            BookAuthor = club.Book.Author,
+            BookExternalId = club.Book.ExternalId,
+            BookIsbn13 = club.Book.Isbn13,
+            BookIsbn10 = club.Book.Isbn10
         };
 
     public async Task<GetBookClubDto> CreateAsync(
@@ -84,7 +88,11 @@ public class BookClubService
             BookTitle = book.Title,
             CreatedByUserId = club.CreatedByUserId,
             CreatedAtUtc = club.CreatedAtUtc,
-            MemberCount = 1
+            MemberCount = 1,
+            BookAuthor = book.Author,
+            BookExternalId = book.ExternalId,
+            BookIsbn13 = book.Isbn13,
+            BookIsbn10 = book.Isbn10
         };
     }
 
