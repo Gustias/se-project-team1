@@ -1,34 +1,27 @@
 
 .bc-theme {
-  --bc-bg: #f7f6f2;
+  --bc-bg: #f8f8f6;
   --bc-surface: #ffffff;
-  --bc-surface-muted: #eeeee7;
+  --bc-surface-muted: #eeefeb;
 
   --bc-primary: #29483f;
-  --bc-primary-hover: #1c362e;
-  --bc-primary-soft: #e4ede7;
+  --bc-primary-hover: #203b33;
+  --bc-primary-soft: #e8eee9;
 
-  --bc-text: #202a25;
-  --bc-text-secondary: #65736b;
-  --bc-border: #e0e4dd;
+  --bc-text: #242824;
+  --bc-text-secondary: #70766f;
+  --bc-border: #dedfd9;
 
-  --bc-danger: #b94a48;
-  --bc-accent: #c4a574;
+  --bc-radius-sm: 6px;
+  --bc-radius-md: 8px;
+  --bc-radius-lg: 12px;
+  --bc-radius-xl: 16px;
 
-  --bc-radius-sm: 8px;
-  --bc-radius-md: 14px;
-  --bc-radius-lg: 22px;
-  --bc-radius-xl: 32px;
+  --bc-shadow-sm: 0 1px 3px #00000008;
+  --bc-shadow-md: 0 3px 12px #0000000a;
+  --bc-shadow-lg: 0 8px 24px #00000012;
 
-  --bc-shadow-sm: 0 2px 8px rgba(28, 54, 46, 0.05);
-  --bc-shadow-md: 0 8px 28px rgba(28, 54, 46, 0.08);
-  --bc-shadow-lg: 0 20px 60px rgba(28, 54, 46, 0.12);
-
-  --bc-font: "Inter", -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  --bc-font-display: Georgia, "Times New Roman", serif;
-
-  --bc-transition: 180ms ease;
+  --bc-transition: 150ms ease;
 
   color: var(--bc-text);
   font-family: var(--bc-font);

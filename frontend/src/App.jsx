@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { getCurrentUser, logout } from "./api/client.js";
 import CurrentlyReading from "./components/CurrentlyReading.jsx";
 import PersonalLibrary from "./components/PersonalLibrary.jsx";
+import BookClubsPage from "./pages/book-clubs/BookClubsPage.jsx";
 
 function App() {
   
@@ -56,6 +57,7 @@ function App() {
           <NavLink to="/" end>Search</NavLink>
           {user && <NavLink to="/library">Library</NavLink>}
           {user && <NavLink to="/reading">Reading</NavLink>}
+          {user && <NavLink to="/book-clubs">Book Clubs</NavLink>}
           <NavLink to="/stats">Stats</NavLink>
 
           {!loadingUser && (
@@ -91,6 +93,15 @@ function App() {
         />
         <Route path="/register" element={<Register />} />
         <Route path="/reading" element={<CurrentlyReading />} />
+        <Route
+          path="/book-clubs"
+          element={
+            <BookClubsPage
+              user={user}
+              loadingUser={loadingUser}
+            />
+          }
+        />
       </Routes>
 
     </main>
