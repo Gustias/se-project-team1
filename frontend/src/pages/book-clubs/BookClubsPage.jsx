@@ -10,80 +10,42 @@ import {
   AlertCircle,
   Plus,
   Check,
-  ChevronRight,
+  Compass,
+  ArrowRight,
 } from "lucide-react";
 
 import { getMyBookClubs } from "../../api/bookClubs.js";
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import CreateBookClubModal from "./CreateBookClubModal.jsx";
-import BookCover from "./BookCover.jsx";
 import ExploreBookClubs from "./ExploreBookClubs.jsx";
+import ClubCard from "./ClubCard.jsx";
 
 import "../../styles/design-system.css";
 import "./BookClubs.css";
 
-function ClubRow({ club }) {
-  return (
-    <Link
-      to={`/book-clubs/${club.id}`}
-      className="bc-club-row bc-club-row--link"
-    >
-      <BookCover club={club} />
-
-      <div className="bc-club-info">
-        <h3>{club.name}</h3>
-
-        <div className="bc-club-book">
-          <span className="bc-reading-label">
-            Currently reading
-          </span>
-
-          <span className="bc-book-title">
-            {club.bookTitle}
-          </span>
-
-          {club.bookAuthor && (
-            <span className="bc-book-author">
-              {club.bookAuthor}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="bc-club-meta">
-        <Users size={15} strokeWidth={1.7} />
-
-        <span>
-          {club.memberCount}{" "}
-          {club.memberCount === 1 ? "member" : "members"}
-        </span>
-      </div>
-
-      <ChevronRight
-        size={18}
-        className="bc-club-chevron"
-        aria-hidden="true"
-      />
-    </Link>
-  );
-}
-
 function ClubListSkeleton() {
   return (
     <div
-      className="bc-club-list"
+      className="bc-club-grid"
       role="status"
       aria-label="Loading book clubs"
     >
       {[1, 2, 3].map((id) => (
-        <div className="bc-club-row" key={id}>
-          <Skeleton width={76} height={108} radius={4} />
+        <div className="bc-club-card" key={id}>
+          <Skeleton
+            width="100%"
+            height={190}
+            radius={0}
+          />
 
-          <div className="bc-skeleton-content">
-            <Skeleton width="55%" height={20} />
-            <Skeleton width="75%" height={14} />
+          <div className="bc-card-content bc-card-skeleton">
+            <Skeleton width="70%" height={20} />
             <Skeleton width="40%" height={12} />
+            <Skeleton width="80%" height={15} />
+            <Skeleton width="55%" height={12} />
+            <Skeleton width="100%" height={1} />
+            <Skeleton width="35%" height={14} />
           </div>
         </div>
       ))}
@@ -181,8 +143,15 @@ export default function BookClubsPage({
     <div className="bc-theme bc-dashboard">
       <header className="bc-page-header">
         <div>
+          <span className="bc-page-eyebrow">
+            Your community
+          </span>
+
           <h1>Book clubs</h1>
-          <p>Read and discuss books with other readers.</p>
+
+          <p>
+            Find your people. Share your next great read.
+          </p>
         </div>
 
         {user && !loadingUser && (
@@ -206,10 +175,13 @@ export default function BookClubsPage({
         <ClubListSkeleton />
       ) : !user ? (
         <div className="bc-empty">
-          <BookOpen size={30} strokeWidth={1.4} />
+          <BookOpen size={32} strokeWidth={1.4} />
 
           <h3>Sign in to your account</h3>
-          <p>Sign in to view and manage your book clubs.</p>
+
+          <p>
+            Sign in to view and manage your book clubs.
+          </p>
 
           <Link className="bc-text-link" to="/login">
             Sign in
@@ -217,82 +189,84 @@ export default function BookClubsPage({
         </div>
       ) : (
         <>
-          <div
-            className="bc-tabs"
-            role="group"
-            aria-label="Book club views"
-          >
-            <button
-              type="button"
-              aria-pressed={activeTab === "mine"}
-              className={`bc-tab ${
-                activeTab === "mine"
-                  ? "bc-tab--active"
-                  : ""
-              }`}
-              onClick={() => setActiveTab("mine")}
+          <div className="bc-dashboard-controls">
+            <div
+              className="bc-tabs"
+              role="group"
+              aria-label="Book club views"
             >
-              My clubs
+              <button
+                type="button"
+                aria-pressed={activeTab === "mine"}
+                className={`bc-tab ${
+                  activeTab === "mine"
+                    ? "bc-tab--active"
+                    : ""
+                }`}
+                onClick={() => setActiveTab("mine")}
+              >
+                My clubs
 
-              {!loading && !error && (
-                <span className="bc-tab-count">
-                  {clubs.length}
-                </span>
-              )}
-            </button>
+                {!loading && !error && (
+                  <span className="bc-tab-count">
+                    {clubs.length}
+                  </span>
+                )}
+              </button>
 
-            <button
-              type="button"
-              aria-pressed={activeTab === "explore"}
-              className={`bc-tab ${
-                activeTab === "explore"
-                  ? "bc-tab--active"
-                  : ""
-              }`}
-              onClick={() => setActiveTab("explore")}
-            >
-              Explore
-            </button>
+              <button
+                type="button"
+                aria-pressed={activeTab === "explore"}
+                className={`bc-tab ${
+                  activeTab === "explore"
+                    ? "bc-tab--active"
+                    : ""
+                }`}
+                onClick={() => setActiveTab("explore")}
+              >
+                Explore
+              </button>
+            </div>
+
+            {activeTab === "mine" && (
+              <div className="bc-search">
+                <Search size={16} aria-hidden="true" />
+
+                <input
+                  type="search"
+                  placeholder="Find a club"
+                  aria-label="Search your book clubs"
+                  value={query}
+                  onChange={(event) =>
+                    setQuery(event.target.value)
+                  }
+                />
+              </div>
+            )}
           </div>
 
           {activeTab === "explore" ? (
             <ExploreBookClubs />
           ) : (
             <>
-              <div className="bc-list-toolbar">
-                <span className="bc-result-count">
-                  {!loading && !error
-                    ? `${filteredClubs.length} ${
-                        filteredClubs.length === 1
-                          ? "club"
-                          : "clubs"
-                      }`
-                    : "Your clubs"}
-                </span>
+              <div className="bc-section-heading">
+                <h2>Your clubs</h2>
 
-                <div className="bc-search">
-                  <Search size={16} aria-hidden="true" />
-
-                  <input
-                    type="search"
-                    placeholder="Search clubs"
-                    aria-label="Search your book clubs"
-                    value={query}
-                    onChange={(event) =>
-                      setQuery(event.target.value)
-                    }
-                  />
-                </div>
+                {!loading && !error && (
+                  <span>
+                    {filteredClubs.length}{" "}
+                    {filteredClubs.length === 1
+                      ? "club"
+                      : "clubs"}
+                  </span>
+                )}
               </div>
 
               {loading ? (
                 <ClubListSkeleton />
               ) : error ? (
                 <div className="bc-empty" role="alert">
-                  <AlertCircle
-                    size={28}
-                    strokeWidth={1.5}
-                  />
+                  <AlertCircle size={28} />
 
                   <h3>Couldn't load your clubs</h3>
                   <p>{error}</p>
@@ -310,12 +284,13 @@ export default function BookClubsPage({
                 </div>
               ) : clubs.length === 0 ? (
                 <div className="bc-empty">
-                  <Users size={32} strokeWidth={1.4} />
+                  <Users size={34} strokeWidth={1.4} />
 
                   <h3>No book clubs yet</h3>
+
                   <p>
-                    Clubs you create or join will appear
-                    here.
+                    Start a club or find a reading
+                    community to join.
                   </p>
 
                   <Button
@@ -324,18 +299,10 @@ export default function BookClubsPage({
                   >
                     Create your first club
                   </Button>
-
-                  <button
-                    type="button"
-                    className="bc-text-button"
-                    onClick={() => setActiveTab("explore")}
-                  >
-                    Explore existing clubs
-                  </button>
                 </div>
               ) : filteredClubs.length === 0 ? (
                 <div className="bc-empty">
-                  <Search size={28} strokeWidth={1.5} />
+                  <Search size={28} />
 
                   <h3>No results</h3>
                   <p>No clubs match your search.</p>
@@ -349,11 +316,41 @@ export default function BookClubsPage({
                   </button>
                 </div>
               ) : (
-                <div className="bc-club-list">
+                <div className="bc-club-grid">
                   {filteredClubs.map((club) => (
-                    <ClubRow key={club.id} club={club} />
+                    <ClubCard
+                      key={club.id}
+                      club={club}
+                    />
                   ))}
                 </div>
+              )}
+
+              {!loading && !error && (
+                <button
+                  type="button"
+                  className="bc-discover-banner"
+                  onClick={() => setActiveTab("explore")}
+                >
+                  <span className="bc-discover-icon">
+                    <Compass size={23} strokeWidth={1.6} />
+                  </span>
+
+                  <span className="bc-discover-content">
+                    <strong>
+                      Discover something new
+                    </strong>
+
+                    <span>
+                      Find more communities in Explore.
+                    </span>
+                  </span>
+
+                  <ArrowRight
+                    size={19}
+                    className="bc-discover-arrow"
+                  />
+                </button>
               )}
             </>
           )}

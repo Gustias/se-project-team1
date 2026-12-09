@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   Search,
   Users,
@@ -15,7 +14,7 @@ import {
 import { discoverBookClubs } from "../../api/bookClubs.js";
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
-import BookCover from "./BookCover.jsx";
+import ClubCard from "./ClubCard.jsx";
 import "./ExploreBookClubs.css";
 
 const PAGE_SIZE = 10;
@@ -82,18 +81,25 @@ function ExploreClubRow({ club }) {
 function ExploreSkeleton() {
   return (
     <div
-      className="bc-club-list"
+      className="bc-club-grid"
       role="status"
       aria-label="Loading clubs"
     >
       {[1, 2, 3].map((id) => (
-        <div className="bc-club-row" key={id}>
-          <Skeleton width={76} height={108} radius={4} />
+        <div className="bc-club-card" key={id}>
+          <Skeleton
+            width="100%"
+            height={190}
+            radius={0}
+          />
 
-          <div className="bc-skeleton-content">
-            <Skeleton width="55%" height={20} />
-            <Skeleton width="75%" height={14} />
+          <div className="bc-card-content bc-card-skeleton">
+            <Skeleton width="70%" height={20} />
             <Skeleton width="40%" height={12} />
+            <Skeleton width="80%" height={15} />
+            <Skeleton width="55%" height={12} />
+            <Skeleton width="100%" height={1} />
+            <Skeleton width="35%" height={14} />
           </div>
         </div>
       ))}
@@ -261,9 +267,13 @@ export default function ExploreBookClubs() {
           )}
         </div>
       ) : (
-        <div className="bc-club-list">
+        <div className="bc-club-grid">
           {result.items.map((club) => (
-            <ExploreClubRow key={club.id} club={club} />
+            <ClubCard
+            key={club.id}
+            club={club}
+            discovery
+            />
           ))}
         </div>
       )}

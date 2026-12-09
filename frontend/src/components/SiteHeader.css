@@ -1,0 +1,315 @@
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: #ffffff;
+  border-bottom: 1px solid #e3e6e0;
+}
+
+.app-header * {
+  box-sizing: border-box;
+}
+
+.app-header-inner {
+  max-width: 1240px;
+  min-height: 72px;
+  margin: 0 auto;
+  padding: 0 32px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+
+.app-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 10px;
+  text-decoration: none;
+  color: #263d32;
+}
+
+.app-brand-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #29483f;
+  color: #ffffff;
+}
+
+.app-brand-name {
+  font-size: 23px;
+  font-weight: 750;
+  letter-spacing: -1.3px;
+  line-height: 1;
+}
+
+.app-brand-name > span {
+  color: #8ca18b;
+}
+
+.app-navigation {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.app-navigation a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  border-radius: 7px;
+  color: #6b746d;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background 150ms ease,
+    color 150ms ease;
+}
+
+.app-navigation a:hover {
+  background: #f1f3ef;
+  color: #29483f;
+}
+
+.app-navigation a.active {
+  background: #e8eee9;
+  color: #29483f;
+  font-weight: 650;
+}
+
+.app-header-account {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.app-account-menu {
+  position: relative;
+  min-width: 0;
+}
+
+.app-account-trigger {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  max-width: 100%;
+  padding: 5px 7px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #354139;
+  font: inherit;
+  cursor: pointer;
+  transition: background 150ms ease;
+}
+
+.app-account-trigger:hover,
+.app-account-trigger[aria-expanded="true"] {
+  background: #f1f3ef;
+}
+
+.app-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: #e2ebe0;
+  color: #29483f;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.app-account-name {
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.app-account-chevron {
+  flex-shrink: 0;
+  color: #7d867e;
+  transition: transform 150ms ease;
+}
+
+.app-account-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.app-account-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 220px;
+  padding: 5px;
+  border: 1px solid #e0e4dd;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 30px #24372b14;
+  animation: app-menu-enter 140ms ease;
+}
+
+.app-account-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 12px;
+  border-bottom: 1px solid #eceee9;
+  overflow-wrap: anywhere;
+}
+
+.app-account-summary > span {
+  color: #80877f;
+  font-size: 11px;
+}
+
+.app-account-summary strong {
+  color: #303b33;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-logout {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  margin-top: 5px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #a64c46;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.app-logout:hover {
+  background: #fbefed;
+}
+
+.app-auth-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.app-auth-links a {
+  color: #29483f;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.app-auth-links .app-register-link {
+  padding: 10px 15px;
+  border-radius: 7px;
+  background: #29483f;
+  color: #ffffff;
+}
+
+.app-register-link:hover {
+  background: #203b33;
+}
+
+.app-account-placeholder {
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: #edf0eb;
+}
+
+.app-header a:focus-visible,
+.app-header button:focus-visible {
+  outline: 2px solid #829d8b;
+  outline-offset: 3px;
+}
+
+@keyframes app-menu-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  .app-account-name {
+    display: none;
+  }
+
+  .app-header-inner {
+    padding: 0 24px;
+    gap: 14px;
+  }
+
+  .app-navigation a {
+    padding-inline: 10px;
+  }
+}
+
+@media (max-width: 720px) {
+  .app-header-inner {
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    padding: 12px 18px 8px;
+  }
+
+  .app-brand {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .app-header-account {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .app-navigation {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .app-navigation::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-navigation a {
+    flex-shrink: 0;
+  }
+
+  .app-brand-name {
+    font-size: 21px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-header * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

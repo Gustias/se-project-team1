@@ -165,3 +165,25 @@
     gap: 10px;
   }
 }
+
+.bc-explore-toolbar {
+  margin: 0 0 20px;
+}
+
+.bc-explore-search {
+  max-width: 420px;
+}
+
+.bc-sort-control select {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.bc-explore-result-count {
+  margin-bottom: 18px;
+}
+
+.bc-pagination {
+  padding-top: 32px;
+}
