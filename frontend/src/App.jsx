@@ -12,6 +12,7 @@ import { getCurrentUser, logout } from "./api/client.js";
 import CurrentlyReading from "./components/CurrentlyReading.jsx";
 import PersonalLibrary from "./components/PersonalLibrary.jsx";
 import BookClubsPage from "./pages/book-clubs/BookClubsPage.jsx";
+import BookClubDetailsPage from "./pages/book-clubs/BookClubDetailsPage.jsx";
 
 function App() {
   
@@ -97,6 +98,15 @@ function App() {
           path="/book-clubs"
           element={
             <BookClubsPage
+              user={user}
+              loadingUser={loadingUser}
+            />
+          }
+        />
+        <Route
+          path="/book-clubs/:id"
+          element={
+            <BookClubDetailsPage
               user={user}
               loadingUser={loadingUser}
             />

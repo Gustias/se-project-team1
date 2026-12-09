@@ -9,58 +9,24 @@ import {
   AlertCircle,
   Plus,
   Check,
+  ChevronRight,
 } from "lucide-react";
 
 import { getMyBookClubs } from "../../api/bookClubs.js";
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import CreateBookClubModal from "./CreateBookClubModal.jsx";
+import BookCover from "./BookCover.jsx";
 
 import "../../styles/design-system.css";
 import "./BookClubs.css";
 
-function getCoverUrl(club) {
-  const isbn = club.bookIsbn13 || club.bookIsbn10;
-
-  if (isbn) {
-    return `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-M.jpg?default=false`;
-  }
-
-  const externalId = club.bookExternalId
-    ?.replace(/^\/?(works|books)\//, "");
-
-  if (externalId && /^OL\d+[WM]$/.test(externalId)) {
-    return `https://covers.openlibrary.org/b/olid/${externalId}-M.jpg?default=false`;
-  }
-
-  return null;
-}
-
-function BookCover({ club }) {
-  const coverUrl = getCoverUrl(club);
-  const [failedUrl, setFailedUrl] = useState(null);
-
-  return (
-    <div className="bc-cover">
-      {coverUrl && failedUrl !== coverUrl ? (
-        <img
-          src={coverUrl}
-          alt={`Cover of ${club.bookTitle}`}
-          loading="lazy"
-          onError={() => setFailedUrl(coverUrl)}
-        />
-      ) : (
-        <div className="bc-cover-fallback">
-          <BookOpen size={24} strokeWidth={1.3} />
-        </div>
-      )}
-    </div>
-  );
-}
-
 function ClubRow({ club }) {
   return (
-    <article className="bc-club-row">
+    <Link
+      to={`/book-clubs/${club.id}`}
+      className="bc-club-row bc-club-row--link"
+    >
       <BookCover club={club} />
 
       <div className="bc-club-info">
@@ -88,12 +54,21 @@ function ClubRow({ club }) {
 
         <span>
           {club.memberCount}{" "}
-          {club.memberCount === 1 ? "member" : "members"}
+          {club.memberCount === 1
+            ? "member"
+            : "members"}
         </span>
       </div>
-    </article>
+
+      <ChevronRight
+        size={18}
+        className="bc-club-chevron"
+        aria-hidden="true"
+      />
+    </Link>
   );
 }
+
 
 function ClubListSkeleton() {
   return (
