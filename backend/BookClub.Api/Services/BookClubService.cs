@@ -124,4 +124,69 @@ public class BookClubService
             .Select(ClubProjection)
             .ToListAsync(cancellationToken);
     }
+    public async Task<PagedResultDto<DiscoverBookClubDto>> DiscoverAsync(
+        int userId,
+        DiscoverBookClubsQueryDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbContext.BookClubs
+            .AsNoTracking()
+            .AsQueryable();
+
+        var search = request.Search?.Trim();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var normalizedSearch = search.ToLowerInvariant();
+
+            query = query.Where(club =>
+                club.Name.ToLower().Contains(normalizedSearch) ||
+                club.Book.Title.ToLower().Contains(normalizedSearch) ||
+                (club.Book.Author != null &&
+                club.Book.Author.ToLower().Contains(normalizedSearch)));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        query = request.Sort switch
+        {
+            "popular" => query
+                .OrderByDescending(club => club.Memberships.Count)
+                .ThenByDescending(club => club.CreatedAtUtc)
+                .ThenByDescending(club => club.Id),
+
+            _ => query
+                .OrderByDescending(club => club.CreatedAtUtc)
+                .ThenByDescending(club => club.Id)
+        };
+
+        var clubs = await query
+            .Skip((request.Page - 1) * request.PageSize)
+            .Take(request.PageSize)
+            .Select(club => new DiscoverBookClubDto
+            {
+                Id = club.Id,
+                Name = club.Name,
+                BookId = club.BookId,
+                BookTitle = club.Book.Title,
+                BookAuthor = club.Book.Author,
+                BookExternalId = club.Book.ExternalId,
+                BookIsbn13 = club.Book.Isbn13,
+                BookIsbn10 = club.Book.Isbn10,
+                CreatedByUserId = club.CreatedByUserId,
+                CreatedAtUtc = club.CreatedAtUtc,
+                MemberCount = club.Memberships.Count,
+                IsMember = club.Memberships.Any(
+                    membership => membership.UserId == userId)
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResultDto<DiscoverBookClubDto>
+        {
+            Items = clubs,
+            Page = request.Page,
+            PageSize = request.PageSize,
+            TotalCount = totalCount
+        };
+    }
 }
