@@ -35,3 +35,33 @@ export async function createBookClub({ name, bookId }) {
 
   return handle(response);
 }
+
+export async function discoverBookClubs(
+  {
+    search = "",
+    sort = "newest",
+    page = 1,
+    pageSize = 20,
+  } = {},
+  signal
+) {
+  const params = new URLSearchParams({
+    sort,
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+
+  if (search.trim()) {
+    params.set("search", search.trim());
+  }
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/discover?${params.toString()}`,
+    {
+      credentials: "include",
+      signal,
+    }
+  );
+
+  return handle(response);
+}

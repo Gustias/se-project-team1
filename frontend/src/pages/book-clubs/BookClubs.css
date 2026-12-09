@@ -358,3 +358,38 @@
     right: 4px;
   }
 }
+
+.bc-tabs button.bc-tab {
+  appearance: none;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 12px 2px;
+  margin-bottom: -1px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--bc-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color var(--bc-transition);
+}
+
+.bc-tabs button.bc-tab:hover {
+  color: var(--bc-primary);
+  background: transparent;
+}
+
+.bc-tabs button.bc-tab--active {
+  color: var(--bc-primary);
+  border-bottom-color: var(--bc-primary);
+  font-weight: 600;
+}
+
+.bc-tabs {
+  gap: 28px;
+}
