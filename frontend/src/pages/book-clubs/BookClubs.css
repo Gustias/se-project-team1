@@ -302,3 +302,21 @@
     margin-left: 74px;
   }
 }
+
+.bc-success-message {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid #c8d7cb;
+  border-radius: 6px;
+  background: var(--bc-primary-soft);
+  color: var(--bc-primary);
+  font-size: 13px;
+  animation: bc-fade-in 180ms ease;
+}
+
+.bc-success-message svg {
+  flex-shrink: 0;
+}
