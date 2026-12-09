@@ -91,6 +91,84 @@ public class ReadingProgressServiceTests
         Assert.Equal(25, log.EndPage - log.StartPage);
     }
 
+    [Fact]
+    public async Task UpdateAsync_WhenDateIsGiven_LogsThatDate()
+    {
+        using var context = CreateContext();
+
+        AddReadingProgress(
+            context,
+            1,
+            1,
+            ReadingStatus.Reading,
+            pagesRead: 10);
+
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        await service.UpdateAsync(
+            1,
+            1,
+            20,
+            null,
+            ReadingStatus.Reading,
+            totalPages: 200,
+            pagesRead: 40,
+            date: new DateOnly(2026, 11, 10));
+
+        var log = Assert.Single(context.ReadingLogs);
+
+        Assert.Equal(new DateOnly(2026, 11, 10), log.Date);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenPagesReadIsGiven_CreatesReadingLogFromPageZero()
+    {
+        using var context = CreateContext();
+        CreateMockBookEntry(context);
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        await service.CreateAsync(
+            1,
+            1,
+            25,
+            "Chapter 3",
+            ReadingStatus.Reading,
+            totalPages: 200,
+            pagesRead: 50,
+            date: new DateOnly(2026, 11, 10));
+
+        var log = Assert.Single(context.ReadingLogs);
+
+        Assert.Equal(1, log.UserId);
+        Assert.Equal(1, log.BookId);
+        Assert.Equal(0, log.StartPage);
+        Assert.Equal(50, log.EndPage);
+        Assert.Equal(new DateOnly(2026, 11, 10), log.Date);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WhenNoPagesRead_DoesNotCreateReadingLog()
+    {
+        using var context = CreateContext();
+        CreateMockBookEntry(context);
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        await service.CreateAsync(
+            1,
+            1,
+            0,
+            null,
+            ReadingStatus.Reading);
+
+        Assert.Empty(context.ReadingLogs);
+    }
+
     [Theory]
     [InlineData(50)]
     [InlineData(40)]
