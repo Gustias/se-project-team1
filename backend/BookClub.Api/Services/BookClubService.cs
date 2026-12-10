@@ -189,4 +189,76 @@ public class BookClubService
             TotalCount = totalCount
         };
     }
+    public async Task<GetBookClubDto?> JoinAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var club = await _dbContext.BookClubs
+            .Include(club => club.Memberships)
+            .FirstOrDefaultAsync(
+                club => club.Id == id,
+                cancellationToken);
+
+        if (club is null)
+        {
+            return null;
+        }
+
+        var isMember = club.Memberships.Any(
+            membership => membership.UserId == userId);
+
+        if (!isMember)
+        {
+            club.Memberships.Add(new ClubMembership
+            {
+                BookClubId = id,
+                UserId = userId,
+                JoinedAtUtc = DateTime.UtcNow
+            });
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return await GetAsync(
+            id,
+            userId,
+            cancellationToken);
+    }
+    public async Task<bool> LeaveAsync(
+        int id,
+        int userId,
+        CancellationToken cancellationToken = default)
+    {
+        var club = await _dbContext.BookClubs
+            .Include(club => club.Memberships)
+            .FirstOrDefaultAsync(
+                club => club.Id == id,
+                cancellationToken);
+
+        if (club is null)
+        {
+            return false;
+        }
+
+        if (club.CreatedByUserId == userId)
+        {
+            throw new BookClubOwnerCannotLeaveException();
+        }
+
+        var membership = club.Memberships
+            .FirstOrDefault(
+                membership => membership.UserId == userId);
+
+        if (membership is null)
+        {
+            return true;
+        }
+
+        _dbContext.Remove(membership);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
 }

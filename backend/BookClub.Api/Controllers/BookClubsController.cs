@@ -4,6 +4,7 @@ using BookClub.Api.Extensions;
 using BookClub.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using BookClub.Api.Exceptions;
 
 namespace BookClub.Api.Controllers;
 
@@ -103,5 +104,67 @@ public class BookClubsController : ControllerBase
             cancellationToken);
 
         return Ok(result);
+    }
+
+    [HttpPost("{id:int}/join")]
+    public async Task<IActionResult> Join(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var club = await _bookClubService.JoinAsync(
+            id,
+            userId.Value,
+            cancellationToken);
+
+        if (club is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(club);
+    }
+
+    [HttpDelete("{id:int}/leave")]
+    public async Task<IActionResult> Leave(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var success = await _bookClubService.LeaveAsync(
+                id,
+                userId.Value,
+                cancellationToken);
+
+            if (!success)
+            {
+                return NotFound();
+            }
+
+            return NoContent();
+        }
+        catch (BookClubOwnerCannotLeaveException exception)
+        {
+            return Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Club owner cannot leave",
+                Detail = exception.Message
+            });
+        }
     }
 }
