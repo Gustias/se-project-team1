@@ -11,4 +11,6 @@ public class Book
     public required string ExternalId { get; set; }
     public required string Title { get; set; }
     public string? Author { get; set; }
+    public ICollection<BookClub> BookClubs { get; set; }
+        = new List<BookClub>();
 }

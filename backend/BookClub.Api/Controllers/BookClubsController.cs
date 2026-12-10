@@ -1,0 +1,87 @@
+
+using BookClub.Api.DTOs;
+using BookClub.Api.Extensions;
+using BookClub.Api.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace BookClub.Api.Controllers;
+
+[Authorize]
+[ApiController]
+[Route("api/book-clubs")]
+public class BookClubsController : ControllerBase
+{
+    private readonly BookClubService _bookClubService;
+
+    public BookClubsController(BookClubService bookClubService)
+    {
+        _bookClubService = bookClubService;
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateBookClubDto request,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var club = await _bookClubService.CreateAsync(
+            userId.Value,
+            request,
+            cancellationToken);
+
+        return CreatedAtAction(
+            nameof(Get),
+            new { id = club.Id },
+            club);
+    }
+
+    [HttpGet("mine")]
+    public async Task<IActionResult> GetMine(
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var clubs = await _bookClubService.GetMineAsync(
+            userId.Value,
+            cancellationToken);
+
+        return Ok(clubs);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> Get(
+        int id,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var club = await _bookClubService.GetAsync(
+            id,
+            userId.Value,
+            cancellationToken);
+
+        if (club is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(club);
+    }
+}
