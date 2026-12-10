@@ -260,3 +260,57 @@
     font-size: 20px;
   }
 }
+
+.bc-membership-panel {
+  margin-top: 16px;
+}
+
+.bc-membership-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bc-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bc-membership-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #64896d;
+}
+
+.bc-membership-description {
+  margin: 10px 0 16px;
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bc-membership-panel .bc-leave-button {
+  width: 100%;
+  color: #a64b48;
+}
+
+.bc-membership-panel .bc-leave-button:hover {
+  background: #faf0ef;
+  border-color: #e4c4c1;
+}
+
+.bc-leave-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: #faf5f4;
+  border: 1px solid #eadbd8;
+  border-radius: 8px;
+}
+
+.bc-leave-confirmation p {
+  margin: 0 0 4px;
+  color: #8b4542;
+  font-size: 12px;
+  line-height: 1.5;
+}

@@ -139,6 +139,17 @@ export default function BookClubsPage({
     setRetry((value) => value + 1);
   }
 
+  function handleClubJoined(club) {
+    setClubs((previous) => [
+      club,
+      ...previous.filter((item) => item.id !== club.id),
+    ]);
+
+    setSuccessMessage(`You joined "${club.name}".`);
+
+    setRetry((value) => value + 1);
+  }
+
   return (
     <div className="bc-theme bc-dashboard">
       <header className="bc-page-header">
@@ -246,7 +257,9 @@ export default function BookClubsPage({
           </div>
 
           {activeTab === "explore" ? (
-            <ExploreBookClubs />
+            <ExploreBookClubs
+              onJoined={handleClubJoined}
+            />
           ) : (
             <>
               <div className="bc-section-heading">

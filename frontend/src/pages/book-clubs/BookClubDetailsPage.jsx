@@ -1,6 +1,10 @@
 
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import {
+  Link,
+  useParams,
+  useNavigate,
+} from "react-router-dom";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -9,9 +13,13 @@ import {
   CalendarDays,
   AlertCircle,
   RefreshCw,
+  LogOut,
 } from "lucide-react";
 
-import { getBookClub } from "../../api/bookClubs.js";
+import {
+  getBookClub,
+  leaveBookClub,
+} from "../../api/bookClubs.js";
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import BookCover from "./BookCover.jsx";
@@ -86,6 +94,12 @@ export default function BookClubDetailsPage({
 }) {
   const { id } = useParams();
 
+  const navigate = useNavigate();
+
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState("");
+  const [confirmLeave, setConfirmLeave] = useState(false);
+
   const [club, setClub] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -129,6 +143,32 @@ export default function BookClubDetailsPage({
   }, [id, user, loadingUser, retry]);
 
   const bookPath = club ? getBookPath(club) : null;
+
+  const isOwner =
+  club &&
+  user &&
+  String(club.createdByUserId) === String(user.id);
+
+  async function handleLeave() {
+    if (leaving || isOwner) return;
+
+    setLeaving(true);
+    setLeaveError("");
+
+    try {
+      await leaveBookClub(id);
+
+      navigate("/book-clubs", {
+        replace: true,
+      });
+    } catch (err) {
+      setLeaveError(
+        err.message || "Couldn't leave this club."
+      );
+    } finally {
+      setLeaving(false);
+    }
+  }
 
   return (
     <div className="bc-theme bc-dashboard bc-details">
@@ -289,6 +329,77 @@ export default function BookClubDetailsPage({
                     <strong>{club.bookTitle}</strong>
                   </div>
                 </div>
+              </section>
+              <section className="bc-details-panel bc-membership-panel">
+                <div className="bc-panel-heading">
+                  <h2>Your membership</h2>
+                </div>
+
+                <div className="bc-membership-status">
+                  <span className="bc-membership-dot" />
+
+                  {isOwner ? "Club owner" : "Club member"}
+                </div>
+
+                {isOwner ? (
+                  <p className="bc-membership-description">
+                    You created this book club.
+                  </p>
+                ) : (
+                  <>
+                    <p className="bc-membership-description">
+                      You are currently a member of this club.
+                    </p>
+
+                    {confirmLeave ? (
+                      <div className="bc-leave-confirmation">
+                        <p>
+                          Are you sure you want to leave this club?
+                        </p>
+
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          loading={leaving}
+                          onClick={handleLeave}
+                        >
+                          Confirm leave
+                        </Button>
+
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          disabled={leaving}
+                          onClick={() => {
+                            setConfirmLeave(false);
+                            setLeaveError("");
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        icon={LogOut}
+                        size="sm"
+                        className="bc-leave-button"
+                        onClick={() => setConfirmLeave(true)}
+                      >
+                        Leave club
+                      </Button>
+                    )}
+
+                    {leaveError && (
+                      <p
+                        className="bc-membership-error"
+                        role="alert"
+                      >
+                        {leaveError}
+                      </p>
+                    )}
+                  </>
+                )}
               </section>
             </aside>
           </div>

@@ -65,3 +65,37 @@ export async function discoverBookClubs(
 
   return handle(response);
 }
+
+export async function joinBookClub(id) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/${id}/join`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+    }
+  );
+
+  return handle(response);
+}
+
+export async function leaveBookClub(id) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/${id}/leave`,
+    {
+      method: "DELETE",
+      credentials: "include",
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+    }
+  );
+
+  return handle(response);
+}

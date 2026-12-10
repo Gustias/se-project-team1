@@ -11,7 +11,10 @@ import {
   Compass,
 } from "lucide-react";
 
-import { discoverBookClubs } from "../../api/bookClubs.js";
+import {
+  discoverBookClubs,
+  joinBookClub,
+} from "../../api/bookClubs.js";
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import ClubCard from "./ClubCard.jsx";
@@ -107,7 +110,9 @@ function ExploreSkeleton() {
   );
 }
 
-export default function ExploreBookClubs() {
+export default function ExploreBookClubs({
+  onJoined,
+}) {
   const [filters, setFilters] = useState({
     search: "",
     sort: "newest",
@@ -118,6 +123,8 @@ export default function ExploreBookClubs() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [joiningIds, setJoiningIds] = useState([]);
+  const [joinError, setJoinError] = useState("");
 
   const { search, sort, page } = filters;
 
@@ -182,8 +189,54 @@ export default function ExploreBookClubs() {
     }));
   }
 
+  async function handleJoin(id) {
+    if (joiningIds.includes(id)) return;
+
+    setJoiningIds((previous) => [...previous, id]);
+    setJoinError("");
+
+    try {
+      const joinedClub = await joinBookClub(id);
+
+      setResult((previous) => {
+        if (!previous) return previous;
+
+        return {
+          ...previous,
+          items: previous.items.map((club) =>
+            club.id === id
+              ? {
+                  ...club,
+                  ...joinedClub,
+                  isMember: true,
+                }
+              : club
+          ),
+        };
+      });
+
+      onJoined?.(joinedClub);
+
+      setRetry((value) => value + 1);
+    } catch (err) {
+      setJoinError(
+        err.message || "Couldn't join this club."
+      );
+    } finally {
+      setJoiningIds((previous) =>
+        previous.filter((item) => item !== id)
+      );
+    }
+  }
+
   return (
     <section className="bc-explore">
+      {joinError && (
+        <div className="bc-membership-error" role="alert">
+          <AlertCircle size={17} />
+          <span>{joinError}</span>
+        </div>
+      )}
       <div className="bc-explore-toolbar">
         <div className="bc-search bc-explore-search">
           <Search size={16} aria-hidden="true" />
@@ -270,9 +323,11 @@ export default function ExploreBookClubs() {
         <div className="bc-club-grid">
           {result.items.map((club) => (
             <ClubCard
-            key={club.id}
-            club={club}
-            discovery
+              key={club.id}
+              club={club}
+              discovery
+              onJoin={handleJoin}
+              joining={joiningIds.includes(club.id)}
             />
           ))}
         </div>

@@ -8,6 +8,8 @@ import {
 
 import BookCover from "./BookCover.jsx";
 import "./ClubCard.css";
+import Button from "../../components/ui/Button.jsx";
+import { UserPlus } from "lucide-react";
 
 const coverThemes = [
   "sand",
@@ -21,6 +23,8 @@ const coverThemes = [
 export default function ClubCard({
   club,
   discovery = false,
+  onJoin,
+  joining = false,
 }) {
   const isMember = !discovery || club.isMember;
 
@@ -81,9 +85,21 @@ export default function ClubCard({
             {club.memberCount === 1 ? "member" : "members"}
           </span>
 
-          <span className="bc-card-action">
-            {isMember ? "Open club" : "Not a member"}
-          </span>
+          {isMember ? (
+            <span className="bc-card-action">
+              Open club
+            </span>
+          ) : (
+            <Button
+              size="sm"
+              icon={UserPlus}
+              loading={joining}
+              disabled={joining}
+              onClick={() => onJoin(club.id)}
+            >
+              Join club
+            </Button>
+          )}
         </div>
       </div>
     </>

@@ -887,3 +887,20 @@
     gap: 12px;
   }
 }
+
+.bc-membership-error {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 14px;
+  margin: 0 0 16px;
+  background: #faf0ef;
+  border: 1px solid #ead4d1;
+  border-radius: 8px;
+  color: #a64b48;
+  font-size: 13px;
+}
+
+.bc-membership-error svg {
+  flex-shrink: 0;
+}
