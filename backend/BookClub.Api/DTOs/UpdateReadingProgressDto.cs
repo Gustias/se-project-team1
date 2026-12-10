@@ -17,4 +17,7 @@ public class UpdateReadingProgressDto
 
     [Range(0, 100000)]
     public int? PagesRead { get; set; }
+
+    // The day the pages were read (the user's local date). Defaults to today (UTC).
+    public DateOnly? Date { get; set; }
 }

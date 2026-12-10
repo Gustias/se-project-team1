@@ -313,3 +313,23 @@
     transition: none !important;
   }
 }
+
+.app-navigation .app-nav-disabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 13px;
+  border-radius: 7px;
+  color: #b0b7ae;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: not-allowed;
+}
+
+@media (max-width: 900px) {
+  .app-navigation .app-nav-disabled {
+    padding-inline: 10px;
+  }
+}

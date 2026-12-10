@@ -62,6 +62,14 @@ body {
     transform 0.2s ease;
 }
 
+.disabled-link {
+  color: #999 !important;
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+  text-decoration: none;
+}
+
 .search button:hover:not(:disabled),
 .book-card .info > button:hover:not(:disabled),
 .reading-list > button:hover:not(:disabled),

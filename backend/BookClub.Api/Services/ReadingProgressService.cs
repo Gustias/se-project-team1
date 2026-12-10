@@ -28,6 +28,7 @@ public class ReadingProgressService
         ReadingStatus status,
         int? totalPages = null,
         int? pagesRead = null,
+        DateOnly? date = null,
         CancellationToken cancellationToken = default)
     {
         var book = await _dbContext.Books
@@ -66,6 +67,9 @@ public class ReadingProgressService
 
         _dbContext.ReadingProgresses.Add(entry);
 
+        // Pages entered when tracking starts count as read on that day.
+        AddReadingLog(userId, bookId, 0, entry.PagesRead, date);
+
         await _dbContext.SaveChangesAsync(
             cancellationToken);
 
@@ -80,6 +84,7 @@ public class ReadingProgressService
         ReadingStatus status,
         int? totalPages = null,
         int? pagesRead = null,
+        DateOnly? date = null,
         CancellationToken cancellationToken = default)
     {
         var existing = await _ownedEntityRepository
@@ -108,17 +113,12 @@ public class ReadingProgressService
         {
             var newPagesRead = pagesRead.Value;
 
-            if (newPagesRead > previousPagesRead)
-            {
-                _dbContext.ReadingLogs.Add(new ReadingLog
-                {
-                    UserId = userId,
-                    BookId = existing.BookId,
-                    StartPage = previousPagesRead,
-                    EndPage = newPagesRead,
-                    Date = DateOnly.FromDateTime(DateTime.UtcNow)
-                });
-            }
+            AddReadingLog(
+                userId,
+                existing.BookId,
+                previousPagesRead,
+                newPagesRead,
+                date);
 
             existing.PagesRead = newPagesRead;
         }
@@ -207,6 +207,28 @@ public class ReadingProgressService
                 LastChapterRead = rp.LastChapterRead
             })
             .ToListAsync(cancellationToken);
+    }
+
+    private void AddReadingLog(
+        int userId,
+        int bookId,
+        int startPage,
+        int endPage,
+        DateOnly? date)
+    {
+        if (endPage <= startPage)
+        {
+            return;
+        }
+
+        _dbContext.ReadingLogs.Add(new ReadingLog
+        {
+            UserId = userId,
+            BookId = bookId,
+            StartPage = startPage,
+            EndPage = endPage,
+            Date = date ?? DateOnly.FromDateTime(DateTime.UtcNow)
+        });
     }
 
     private static GetReadingProgressDto ToDto(

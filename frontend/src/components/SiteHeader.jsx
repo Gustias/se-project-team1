@@ -86,17 +86,30 @@ export default function SiteHeader({
           className="app-navigation"
           aria-label="Main navigation"
         >
-          <NavLink to="/" end>Search</NavLink>
+          <NavLink to="/" end>
+            Search
+          </NavLink>
 
-          {user && (
-            <>
-              <NavLink to="/library">Library</NavLink>
-              <NavLink to="/reading">Reading</NavLink>
-              <NavLink to="/book-clubs">Clubs</NavLink>
-            </>
+          {[
+            { path: "/library", label: "Library" },
+            { path: "/reading", label: "Reading" },
+            { path: "/book-clubs", label: "Clubs" },
+            { path: "/stats", label: "Stats" },
+          ].map(({ path, label }) =>
+            user ? (
+              <NavLink key={path} to={path}>
+                {label}
+              </NavLink>
+            ) : (
+              <span
+                key={path}
+                className="app-nav-disabled"
+                aria-disabled="true"
+              >
+                {label}
+              </span>
+            )
           )}
-
-          <NavLink to="/stats">Stats</NavLink>
         </nav>
 
         <div className="app-header-account">

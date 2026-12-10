@@ -41,6 +41,7 @@ public class ReadingProgressController : ControllerBase
                 request.Status,
                 request.TotalPages,
                 request.PagesRead,
+                request.Date,
                 cancellationToken);
 
         return CreatedAtAction(
@@ -71,6 +72,7 @@ public class ReadingProgressController : ControllerBase
                 request.Status,
                 request.TotalPages,
                 request.PagesRead,
+                request.Date,
                 cancellationToken);
 
         if (updated is null)
