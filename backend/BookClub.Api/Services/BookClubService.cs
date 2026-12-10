@@ -5,6 +5,7 @@ using BookClub.Api.DTOs;
 using BookClub.Api.Exceptions;
 using BookClub.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using BookClubEntity = global::BookClub.Api.Models.BookClub;
 
 namespace BookClub.Api.Services;
@@ -194,30 +195,49 @@ public class BookClubService
         int userId,
         CancellationToken cancellationToken = default)
     {
-        var club = await _dbContext.BookClubs
-            .Include(club => club.Memberships)
-            .FirstOrDefaultAsync(
+        var exists = await _dbContext.BookClubs
+            .AnyAsync(
                 club => club.Id == id,
                 cancellationToken);
 
-        if (club is null)
+        if (!exists)
         {
             return null;
         }
 
-        var isMember = club.Memberships.Any(
-            membership => membership.UserId == userId);
+        var isMember = await _dbContext.ClubMemberships
+            .AnyAsync(
+                membership =>
+                    membership.BookClubId == id &&
+                    membership.UserId == userId,
+                cancellationToken);
 
         if (!isMember)
         {
-            club.Memberships.Add(new ClubMembership
+            var membership = new ClubMembership
             {
                 BookClubId = id,
                 UserId = userId,
                 JoinedAtUtc = DateTime.UtcNow
-            });
+            };
 
-            await _dbContext.SaveChangesAsync(cancellationToken);
+            _dbContext.ClubMemberships.Add(membership);
+
+            try
+            {
+                await _dbContext.SaveChangesAsync(
+                    cancellationToken);
+            }
+            catch (DbUpdateException exception)
+                when (
+                    exception.InnerException is PostgresException postgres &&
+                    postgres.SqlState == PostgresErrorCodes.UniqueViolation &&
+                    postgres.ConstraintName ==
+                        "IX_ClubMemberships_BookClubId_UserId")
+            {
+                _dbContext.Entry(membership).State =
+                    EntityState.Detached;
+            }
         }
 
         return await GetAsync(
