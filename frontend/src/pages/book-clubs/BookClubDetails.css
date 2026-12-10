@@ -314,3 +314,22 @@
   font-size: 12px;
   line-height: 1.5;
 }
+/* Club details redesign */
+.bc-details .bc-details-header { padding: 28px; background: #e5ebe2; border: 1px solid #dce3d8; border-radius: 12px; margin-bottom: 28px; }
+.bc-details .bc-club-avatar { background: var(--bc-primary); color: white; border: 0; width: 84px; height: 84px; flex-basis: 84px; }
+.bc-details-heading { flex: 1; }
+.bc-details-heading h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -1.2px; }
+.bc-details-role { flex-shrink: 0; padding: 8px 12px; background: #f4f7f2; color: var(--bc-primary); border-radius: 6px; font-size: 12px; font-weight: 600; }
+.bc-details-overview { border-bottom: 1px solid var(--bc-border); }
+.bc-details-overview span { display: inline-block; padding: 0 2px 12px; border-bottom: 2px solid var(--bc-primary); color: var(--bc-primary); font-size: 14px; font-weight: 600; }
+.bc-details-layout { grid-template-columns: minmax(0, 1fr) 300px; }
+.bc-details-panel { border-radius: 12px; padding: 24px; }
+.bc-details .bc-current-book { align-items: center; gap: 28px; }
+.bc-details-artwork { display: grid; place-items: center; flex: 0 0 42%; min-width: 0; padding: 24px 12px; border-radius: 8px; background: #ede7d9; }
+.bc-details-artwork .bc-cover.bc-details-cover { width: 132px; height: 190px; max-width: 100%; box-shadow: 0 8px 18px #00000024; }
+.bc-details .bc-current-book-info h3 { font-size: clamp(24px, 3vw, 34px); }
+.bc-details .bc-book-page-link { background: var(--bc-primary); color: white; border-color: var(--bc-primary); }
+.bc-details .bc-book-page-link:hover { background: var(--bc-primary-hover); }
+.bc-details .bc-membership-panel { margin-top: 0; }
+@media (max-width: 800px) { .bc-details-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .bc-details .bc-details-header { padding: 20px; flex-wrap: wrap; } .bc-details .bc-club-avatar { width: 58px; height: 58px; flex-basis: 58px; } .bc-details .bc-current-book { flex-direction: column; align-items: stretch; gap: 20px; } .bc-details-artwork { flex-basis: auto; } .bc-details-panel { padding: 18px; } }

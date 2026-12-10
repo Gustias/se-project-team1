@@ -224,6 +224,7 @@ export default function BookClubDetailsPage({
             </div>
 
             <div className="bc-details-heading">
+              <span className="bc-page-eyebrow">Book club</span>
               <h1>{club.name}</h1>
 
               <div className="bc-details-meta">
@@ -244,10 +245,11 @@ export default function BookClubDetailsPage({
                 </span>
               </div>
             </div>
+            <span className="bc-details-role">{isOwner ? "Club owner" : "Club member"}</span>
           </header>
 
-          <div className="bc-tabs">
-            <span className="bc-tab bc-tab--active">
+          <div className="bc-details-overview">
+            <span>
               Overview
             </span>
           </div>
@@ -261,12 +263,15 @@ export default function BookClubDetailsPage({
                 </div>
 
                 <div className="bc-current-book">
+                  <div className="bc-details-artwork">
                   <BookCover
                     club={club}
                     className="bc-details-cover"
                   />
+                  </div>
 
                   <div className="bc-current-book-info">
+                    <span className="bc-page-eyebrow">Club’s current book</span>
                     <h3>{club.bookTitle}</h3>
 
                     {club.bookAuthor && (
