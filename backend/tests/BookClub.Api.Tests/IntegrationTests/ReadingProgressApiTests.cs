@@ -386,4 +386,37 @@ public class ReadingProgressApiTests : IClassFixture<ApiFactory>
 
         Assert.Equal(HttpStatusCode.NotFound, otherResponse.StatusCode);
     }
+
+    private record DayView(string Date, int PagesRead);
+    private record SummaryView(int TotalPages, int TotalBooksRead, List<DayView> Days);
+
+    private Task<SummaryView?> GetSummaryAsync() =>
+        _api.Http.GetFromJsonAsync<SummaryView>(
+            "/api/reading-log/summary?from=2026-01-01&to=2026-12-31");
+
+    [Fact]
+    public async Task Update_WithMorePagesRead_AddsToReadingStats()
+    {
+        var userId = await _api.RegisterAndLoginAsync();
+        var bookId = await _api.CreateBookAsync();
+
+        using var created = await _api.PostAsync("/api/reading-progress",
+            new { userId, bookId, progress = 0, status = Reading, pagesRead = 0, totalPages = 300 });
+        var progress = await created.Content.ReadFromJsonAsync<ProgressView>();
+
+        using var first = await _api.PutAsync($"/api/reading-progress/{progress!.Id}",
+            new { progress = 10, status = Reading, pagesRead = 30, totalPages = 300, date = "2026-11-10" });
+        using var second = await _api.PutAsync($"/api/reading-progress/{progress.Id}",
+            new { progress = 25, status = Reading, pagesRead = 75, totalPages = 300, date = "2026-11-10" });
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+
+        var summary = await GetSummaryAsync();
+        Assert.Equal(75, summary!.TotalPages);
+        Assert.Equal(1, summary.TotalBooksRead);
+        var day = Assert.Single(summary.Days);
+        Assert.Equal("2026-11-10", day.Date);
+        Assert.Equal(75, day.PagesRead);
+    }
 }

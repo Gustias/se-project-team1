@@ -54,9 +54,33 @@ function App() {
         </NavLink>
         <nav>
           <NavLink to="/" end>Search</NavLink>
-          {user && <NavLink to="/library">Library</NavLink>}
-          {user && <NavLink to="/reading">Reading</NavLink>}
-          <NavLink to="/stats">Stats</NavLink>
+          
+          <NavLink 
+            to="/library" 
+            className={!user ? "disabled-link" : ""} 
+            onClick={(e) => !user && e.preventDefault()} 
+            aria-disabled={!user}
+          >
+            Library
+          </NavLink>
+
+          <NavLink
+            to="/reading"
+            className={!user ? "disabled-link" : ""}
+            onClick={(e) => !user && e.preventDefault()}
+            aria-disabled={!user}
+          >
+            Reading
+          </NavLink>
+
+          <NavLink
+            to="/stats"
+            className={!user ? "disabled-link" : ""}
+            onClick={(e) => !user && e.preventDefault()}
+            aria-disabled={!user}
+          >
+            Stats
+          </NavLink>
 
           {!loadingUser && (
             user ? (
