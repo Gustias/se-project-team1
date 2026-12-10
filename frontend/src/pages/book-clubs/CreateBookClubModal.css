@@ -282,3 +282,211 @@
     max-height: 200px;
   }
 }
+
+/* Create club modal redesign */
+
+.bc-create-dialog {
+  width: min(580px, calc(100% - 32px));
+  border-radius: 16px;
+  box-shadow: 0 24px 80px #17251d30;
+  scrollbar-width: thin;
+}
+
+.bc-create-dialog::backdrop {
+  background: rgba(22, 30, 25, 0.48);
+  backdrop-filter: blur(4px);
+}
+
+.bc-modal-header {
+  padding: 28px;
+  background: #edf1eb;
+  border-bottom: 1px solid #dce3d9;
+}
+
+.bc-modal-header h2 {
+  margin-bottom: 8px;
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.8px;
+  color: #25332a;
+}
+
+.bc-modal-header p {
+  max-width: 380px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.bc-theme .bc-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.bc-modal-body {
+  padding: 28px;
+  gap: 28px;
+}
+
+.bc-form-field {
+  gap: 10px;
+}
+
+.bc-form-field > label {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bc-form-field > input,
+.bc-picker-search {
+  min-height: 46px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.bc-form-field > input::placeholder,
+.bc-picker-search input::placeholder {
+  color: #9a9f97;
+}
+
+.bc-form-field > input:focus,
+.bc-picker-search:focus-within {
+  border-color: #8da78f;
+  box-shadow: 0 0 0 3px #8da78f20;
+}
+
+.bc-field-hint {
+  font-size: 11px;
+  color: #858c82;
+}
+
+.bc-picker-results {
+  max-height: 280px;
+  border-radius: 9px;
+  scrollbar-width: thin;
+}
+
+.bc-theme .bc-picker-result {
+  gap: 14px;
+  padding: 14px;
+  transition: background 150ms ease;
+}
+
+.bc-theme .bc-picker-result:hover {
+  background: #f0f4ee;
+}
+
+.bc-picker-cover {
+  flex-basis: 44px;
+  width: 44px;
+  height: 64px;
+  border-radius: 4px;
+}
+
+.bc-picker-book-info strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bc-picker-add {
+  box-sizing: content-box;
+  padding: 7px;
+  border-radius: 6px;
+  background: #edf1eb;
+  color: #57735c;
+  transition: background 150ms ease;
+}
+
+.bc-picker-result:hover .bc-picker-add {
+  background: #dce8da;
+}
+
+.bc-picker-message {
+  padding: 24px 16px;
+  border: 1px dashed var(--bc-border);
+  border-radius: 8px;
+  background: #fafbf9;
+  line-height: 1.6;
+}
+
+.bc-selected-book {
+  gap: 18px;
+  padding: 18px;
+  border-radius: 10px;
+  background: #edf3eb;
+  border-color: #d3dfd0;
+}
+
+.bc-selected-book .bc-picker-cover {
+  flex-basis: 64px;
+  width: 64px;
+  height: 94px;
+  box-shadow: 0 4px 10px #00000015;
+}
+
+.bc-selected-book .bc-picker-book-info strong {
+  font-size: 16px;
+}
+
+.bc-picker-book-info .bc-selection-status {
+  width: fit-content;
+  margin-top: 6px;
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: #dce8da;
+  font-weight: 600;
+}
+
+.bc-theme .bc-selected-book .bc-text-button {
+  padding: 8px 12px;
+  border: 1px solid #ced9cb;
+  border-radius: 7px;
+  background: #ffffff90;
+  color: var(--bc-primary);
+  font-size: 12px;
+}
+
+.bc-modal-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  gap: 10px;
+  padding: 18px 28px;
+  background: #fafbf9;
+}
+
+.bc-modal-footer .bc-button {
+  min-height: 42px;
+  padding-inline: 20px;
+}
+
+@media (max-width: 480px) {
+  .bc-create-dialog {
+    border-radius: 12px;
+  }
+
+  .bc-modal-header,
+  .bc-modal-body {
+    padding: 20px;
+  }
+
+  .bc-modal-footer {
+    padding: 16px 20px;
+  }
+
+  .bc-modal-footer .bc-button {
+    flex: 1;
+  }
+
+  .bc-selected-book {
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .bc-picker-results {
+    max-height: 200px;
+  }
+}
