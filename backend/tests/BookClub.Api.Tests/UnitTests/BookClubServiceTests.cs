@@ -1,4 +1,3 @@
-
 using BookClub.Api.Data;
 using BookClub.Api.DTOs;
 using BookClub.Api.Exceptions;
@@ -10,203 +9,141 @@ namespace BookClub.Api.Tests;
 
 public class BookClubServiceTests
 {
-    private static AppDbContext CreateContext()
+    private static async Task<AppDbContext> CreateContextAsync()
     {
-        var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-
-        return new AppDbContext(options);
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        db.Users.AddRange(new User { Id = 1, UserName = "owner" }, new User { Id = 2, UserName = "member" });
+        db.Books.Add(new Book { Id = 1, ExternalId = "/works/OL1W", Title = "Dune", Author = "Frank Herbert" });
+        await db.SaveChangesAsync();
+        return db;
     }
 
-    private static async Task SeedAsync(AppDbContext context)
-    {
-        context.Users.AddRange(
-            new User { Id = 1, UserName = "owner" },
-            new User { Id = 2, UserName = "other" });
-
-        context.Books.Add(new Book
-        {
-            Id = 10,
-            ExternalId = "OL27448W",
-            Title = "Dune",
-            Author = "Frank Herbert"
-        });
-
-        await context.SaveChangesAsync();
-    }
-
-    private static CreateBookClubDto CreateRequest(
-        string name = "Sci-Fi Readers",
-        int bookId = 10)
-    {
-        return new CreateBookClubDto
-        {
-            Name = name,
-            BookId = bookId
-        };
-    }
+    private static Task<GetBookClubDto> CreateAsync(BookClubService service, string name = "Dune Fans") =>
+        service.CreateAsync(1, new CreateBookClubDto { Name = name, BookId = 1 });
 
     [Fact]
-    public async Task CreateAsync_ValidRequest_CreatesClubAndOwnerMembership()
+    public async Task Create_TrimsNameAndAddsOwnerMembership()
     {
-        using var context = CreateContext();
-        await SeedAsync(context);
-
-        var service = new BookClubService(context);
-
-        var result = await service.CreateAsync(
-            1,
-            CreateRequest("  Sci-Fi Readers  "));
-
-        Assert.Equal("Sci-Fi Readers", result.Name);
-        Assert.Equal(10, result.BookId);
-        Assert.Equal("Dune", result.BookTitle);
-        Assert.Equal(1, result.CreatedByUserId);
-        Assert.Equal(1, result.MemberCount);
-
-        var club = Assert.Single(context.BookClubs);
-        var membership = Assert.Single(context.ClubMemberships);
-
-        Assert.Equal(result.Id, club.Id);
+        using var db = await CreateContextAsync();
+        var club = await CreateAsync(new BookClubService(db), "  Dune Fans  ");
+        Assert.Equal("Dune Fans", club.Name);
+        Assert.Equal(1, club.CreatedByUserId);
+        Assert.Equal(1, club.MemberCount);
+        Assert.Equal("Dune", club.BookTitle);
+        var membership = Assert.Single(db.ClubMemberships);
         Assert.Equal(club.Id, membership.BookClubId);
         Assert.Equal(1, membership.UserId);
-    }
-
-    [Fact]
-    public async Task CreateAsync_MissingBook_ThrowsBookNotFoundException()
-    {
-        using var context = CreateContext();
-        await SeedAsync(context);
-
-        var service = new BookClubService(context);
-
-        await Assert.ThrowsAsync<BookNotFoundException>(() =>
-            service.CreateAsync(
-                1,
-                CreateRequest(bookId: 999)));
-
-        Assert.Empty(context.BookClubs);
-        Assert.Empty(context.ClubMemberships);
     }
 
     [Theory]
     [InlineData("")]
     [InlineData("  ")]
-    [InlineData("AB")]
-    public async Task CreateAsync_InvalidName_ThrowsException(
-        string name)
+    [InlineData("ab")]
+    public async Task Create_InvalidName_Throws(string name)
     {
-        using var context = CreateContext();
-        await SeedAsync(context);
-
-        var service = new BookClubService(context);
-
-        await Assert.ThrowsAsync<InvalidBookClubNameException>(() =>
-            service.CreateAsync(
-                1,
-                CreateRequest(name)));
-
-        Assert.Empty(context.BookClubs);
+        using var db = await CreateContextAsync();
+        await Assert.ThrowsAsync<InvalidBookClubNameException>(() => CreateAsync(new BookClubService(db), name));
+        Assert.Empty(db.BookClubs);
     }
 
     [Fact]
-    public async Task CreateAsync_TooLongName_ThrowsException()
+    public async Task Create_LongName_Throws()
     {
-        using var context = CreateContext();
-        await SeedAsync(context);
-
-        var service = new BookClubService(context);
-
-        await Assert.ThrowsAsync<InvalidBookClubNameException>(() =>
-            service.CreateAsync(
-                1,
-                CreateRequest(new string('A', 121))));
+        using var db = await CreateContextAsync();
+        await Assert.ThrowsAsync<InvalidBookClubNameException>(() => CreateAsync(new BookClubService(db), new string('a', 121)));
     }
 
     [Fact]
-    public async Task GetAsync_Owner_CanRetrieveClub()
+    public async Task Create_MissingBook_Throws()
     {
-        using var context = CreateContext();
-        await SeedAsync(context);
-
-        var service = new BookClubService(context);
-        var created = await service.CreateAsync(
-            1,
-            CreateRequest());
-
-        var result = await service.GetAsync(created.Id, 1);
-
-        Assert.NotNull(result);
-        Assert.Equal(created.Id, result.Id);
-        Assert.Equal("Sci-Fi Readers", result.Name);
-        Assert.Equal(1, result.MemberCount);
+        using var db = await CreateContextAsync();
+        await Assert.ThrowsAsync<BookNotFoundException>(() => new BookClubService(db).CreateAsync(1, new CreateBookClubDto { Name = "Readers", BookId = 999 }));
     }
 
     [Fact]
-    public async Task GetAsync_NonMember_ReturnsNull()
+    public async Task Get_OnlyMembersCanRead()
     {
-        using var context = CreateContext();
-        await SeedAsync(context);
-
-        var service = new BookClubService(context);
-        var created = await service.CreateAsync(
-            1,
-            CreateRequest());
-
-        var result = await service.GetAsync(created.Id, 2);
-
-        Assert.Null(result);
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+        var club = await CreateAsync(service);
+        Assert.NotNull(await service.GetAsync(club.Id, 1));
+        Assert.Null(await service.GetAsync(club.Id, 2));
+        Assert.Null(await service.GetAsync(999, 1));
+        Assert.Empty(await service.GetMineAsync(2));
+        Assert.Equal(club.Id, Assert.Single(await service.GetMineAsync(1)).Id);
     }
 
     [Fact]
-    public async Task GetAsync_MissingClub_ReturnsNull()
+    public async Task JoinAndLeave_UpdateMembershipAndCount_Idempotently()
     {
-        using var context = CreateContext();
-        await SeedAsync(context);
-
-        var service = new BookClubService(context);
-
-        var result = await service.GetAsync(999, 1);
-
-        Assert.Null(result);
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+        var club = await CreateAsync(service);
+        Assert.Equal(2, (await service.JoinAsync(club.Id, 2))!.MemberCount);
+        Assert.Equal(2, (await service.JoinAsync(club.Id, 2))!.MemberCount);
+        Assert.Equal(2, await db.ClubMemberships.CountAsync());
+        Assert.Equal(club.Id, Assert.Single(await service.GetMineAsync(2)).Id);
+        Assert.True(await service.LeaveAsync(club.Id, 2));
+        Assert.True(await service.LeaveAsync(club.Id, 2));
+        Assert.Null(await service.GetAsync(club.Id, 2));
+        Assert.Empty(await service.GetMineAsync(2));
+        Assert.Equal(1, (await service.GetAsync(club.Id, 1))!.MemberCount);
     }
 
     [Fact]
-    public async Task GetMineAsync_ReturnsOnlyMembershipClubs()
+    public async Task Leave_Owner_ThrowsAndPreservesMembership()
     {
-        using var context = CreateContext();
-        await SeedAsync(context);
-
-        var service = new BookClubService(context);
-
-        var first = await service.CreateAsync(
-            1,
-            CreateRequest("First Club"));
-
-        await service.CreateAsync(
-            2,
-            CreateRequest("Second Club"));
-
-        var result = await service.GetMineAsync(1);
-
-        var club = Assert.Single(result);
-        Assert.Equal(first.Id, club.Id);
-        Assert.Equal("First Club", club.Name);
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+        var club = await CreateAsync(service);
+        await Assert.ThrowsAsync<BookClubOwnerCannotLeaveException>(() => service.LeaveAsync(club.Id, 1));
+        Assert.Single(db.ClubMemberships);
     }
 
     [Fact]
-    public async Task GetMineAsync_NoMemberships_ReturnsEmptyList()
+    public async Task Membership_MissingClub_ReturnsMissing()
     {
-        using var context = CreateContext();
-        await SeedAsync(context);
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+        Assert.Null(await service.JoinAsync(999, 2));
+        Assert.False(await service.LeaveAsync(999, 2));
+    }
 
-        var service = new BookClubService(context);
+    [Theory]
+    [InlineData("DUNE")]
+    [InlineData("frank herbert")]
+    [InlineData("fans")]
+    public async Task Discover_SearchesNameTitleAndAuthor(string search)
+    {
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+        var club = await CreateAsync(service);
+        var result = await service.DiscoverAsync(2, new DiscoverBookClubsQueryDto { Search = search });
+        var item = Assert.Single(result.Items);
+        Assert.Equal(club.Id, item.Id);
+        Assert.False(item.IsMember);
+    }
 
-        await service.CreateAsync(1, CreateRequest());
-
-        var result = await service.GetMineAsync(2);
-
-        Assert.Empty(result);
+    [Fact]
+    public async Task Discover_PopularAndPagination_ReturnCorrectResults()
+    {
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+        var first = await CreateAsync(service, "First club");
+        var second = await CreateAsync(service, "Second club");
+        await service.JoinAsync(first.Id, 2);
+        var page = await service.DiscoverAsync(2, new DiscoverBookClubsQueryDto { Sort = "popular", Page = 1, PageSize = 1 });
+        Assert.Equal(2, page.TotalCount);
+        Assert.True(page.HasNextPage);
+        Assert.Equal(first.Id, Assert.Single(page.Items).Id);
+        Assert.True(page.Items[0].IsMember);
+        var next = await service.DiscoverAsync(2, new DiscoverBookClubsQueryDto { Sort = "popular", Page = 2, PageSize = 1 });
+        Assert.Equal(second.Id, Assert.Single(next.Items).Id);
+        Assert.False(next.HasNextPage);
+        Assert.True(next.HasPreviousPage);
+        var empty = await service.DiscoverAsync(2, new DiscoverBookClubsQueryDto { Search = "no-match" });
+        Assert.Empty(empty.Items);
+        Assert.Equal(0, empty.TotalCount);
     }
 }
