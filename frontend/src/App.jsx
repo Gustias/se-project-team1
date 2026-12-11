@@ -1,22 +1,89 @@
-import BookSearch from "./components/BookSearch.jsx";
-import ReadingStats from "./components/ReadingStats.jsx";
-import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
-import Login from "./components/Login.jsx";
-import Register from "./components/Register.jsx";
-import BookPage from "./pages/book/BookPage.jsx";
-import BookOverview from "./pages/book/BookOverview.jsx";
-import BookEditions from "./pages/book/BookEditions.jsx";
-import BookReadingProgress from "./pages/book/BookReadingProgress.jsx";
-import { useEffect, useState } from "react";
-import { getCurrentUser, logout } from "./api/client.js";
-import CurrentlyReading from "./components/CurrentlyReading.jsx";
-import PersonalLibrary from "./components/PersonalLibrary.jsx";
+
+import { lazy, Suspense, useEffect, useState } from "react";
+import {
+  Route,
+  Routes,
+  useNavigate,
+} from "react-router-dom";
+
+import SiteHeader from "./components/SiteHeader.jsx";
+
+import {
+  getCurrentUser,
+  logout,
+} from "./api/client.js";
+
+const BookSearch = lazy(() =>
+  import("./components/BookSearch.jsx")
+);
+
+const ReadingStats = lazy(() =>
+  import("./components/ReadingStats.jsx")
+);
+
+const Login = lazy(() =>
+  import("./components/Login.jsx")
+);
+
+const Register = lazy(() =>
+  import("./components/Register.jsx")
+);
+
+const CurrentlyReading = lazy(() =>
+  import("./components/CurrentlyReading.jsx")
+);
+
+const PersonalLibrary = lazy(() =>
+  import("./components/PersonalLibrary.jsx")
+);
+
+const BookPage = lazy(() =>
+  import("./pages/book/BookPage.jsx")
+);
+
+const BookOverview = lazy(() =>
+  import("./pages/book/BookOverview.jsx")
+);
+
+const BookEditions = lazy(() =>
+  import("./pages/book/BookEditions.jsx")
+);
+
+const BookReadingProgress = lazy(() =>
+  import("./pages/book/BookReadingProgress.jsx")
+);
+
+const BookClubsPage = lazy(() =>
+  import("./pages/book-clubs/BookClubsPage.jsx")
+);
+
+const BookClubDetailsPage = lazy(() =>
+  import("./pages/book-clubs/BookClubDetailsPage.jsx")
+);
+
+function PageLoading() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: "240px",
+        color: "#737b72",
+        fontSize: "14px",
+      }}
+    >
+      Loading page...
+    </div>
+  );
+}
 
 function App() {
-  
   const [user, setUser] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
-  
+
   const navigate = useNavigate();
 
   async function handleLogout() {
@@ -35,89 +102,102 @@ function App() {
         const currentUser = await getCurrentUser();
         setUser(currentUser);
       } catch (error) {
-        console.error("Failed to check current user:", error);
+        console.error(
+          "Failed to check current user:",
+          error
+        );
       } finally {
         setLoadingUser(false);
       }
     }
 
     checkUser();
-  }, 
-  []);
+  }, []);
 
   return (
-    <main className="container">
+    <>
+      <SiteHeader
+        user={user}
+        loadingUser={loadingUser}
+        onLogout={handleLogout}
+      />
 
-      <header className="site-header">
-        <NavLink to="/" end>
-           <h1>Book Club</h1>
-        </NavLink>
-        <nav>
-          <NavLink to="/" end>Search</NavLink>
-          
-          <NavLink 
-            to="/library" 
-            className={!user ? "disabled-link" : ""} 
-            onClick={(e) => !user && e.preventDefault()} 
-            aria-disabled={!user}
-          >
-            Library
-          </NavLink>
+      <main className="container">
+        <Suspense fallback={<PageLoading />}>
+          <Routes>
+            <Route
+              path="/"
+              element={<BookSearch />}
+            />
 
-          <NavLink
-            to="/reading"
-            className={!user ? "disabled-link" : ""}
-            onClick={(e) => !user && e.preventDefault()}
-            aria-disabled={!user}
-          >
-            Reading
-          </NavLink>
+            <Route
+              path="/books/:externalId"
+              element={<BookPage />}
+            >
+              <Route
+                index
+                element={<BookOverview />}
+              />
 
-          <NavLink
-            to="/stats"
-            className={!user ? "disabled-link" : ""}
-            onClick={(e) => !user && e.preventDefault()}
-            aria-disabled={!user}
-          >
-            Stats
-          </NavLink>
+              <Route
+                path="editions"
+                element={<BookEditions />}
+              />
 
-          {!loadingUser && (
-            user ? (
-              <>
-              <span>{user.userName}</span>
-              <button type="button" onClick={handleLogout}>
-                Logout
-              </button>
-              </>
-            ) : (
-              <>
-              <NavLink to="/login">Login</NavLink>
-              <NavLink to="/register">Register</NavLink>
-              </>
-            )
-          )}
-        </nav>
-      </header>
+              <Route
+                path="progress"
+                element={<BookReadingProgress />}
+              />
+            </Route>
 
-      <Routes>
-        <Route path="/" element={<BookSearch />} />
-        <Route path="/books/:externalId" element={<BookPage />}>
-          <Route index element={<BookOverview />} />
-          <Route path="editions" element={<BookEditions />} />
-          <Route path="progress" element={<BookReadingProgress />} />
-        </Route>
-        <Route path="/stats" element={<ReadingStats />} />
-        <Route path="/library" element={<PersonalLibrary />} />
-        <Route 
-          path="/login" 
-          element={<Login onLogin={setUser} />} 
-        />
-        <Route path="/register" element={<Register />} />
-        <Route path="/reading" element={<CurrentlyReading />} />
-      </Routes>
+            <Route
+              path="/stats"
+              element={<ReadingStats />}
+            />
 
-    </main>
+            <Route
+              path="/library"
+              element={<PersonalLibrary />}
+            />
+
+            <Route
+              path="/reading"
+              element={<CurrentlyReading />}
+            />
+
+            <Route
+              path="/login"
+              element={<Login onLogin={setUser} />}
+            />
+
+            <Route
+              path="/register"
+              element={<Register />}
+            />
+
+            <Route
+              path="/book-clubs"
+              element={
+                <BookClubsPage
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
+            />
+
+            <Route
+              path="/book-clubs/:id"
+              element={
+                <BookClubDetailsPage
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
+            />
+          </Routes>
+        </Suspense>
+      </main>
+    </>
   );
 }
 

@@ -1,0 +1,95 @@
+
+.bc-theme {
+  --bc-bg: #f8f8f6;
+  --bc-surface: #ffffff;
+  --bc-surface-muted: #eeefeb;
+
+  --bc-primary: #29483f;
+  --bc-primary-hover: #203b33;
+  --bc-primary-soft: #e8eee9;
+
+  --bc-text: #242824;
+  --bc-text-secondary: #70766f;
+  --bc-border: #dedfd9;
+
+  --bc-radius-sm: 6px;
+  --bc-radius-md: 8px;
+  --bc-radius-lg: 12px;
+  --bc-radius-xl: 16px;
+
+  --bc-shadow-sm: 0 1px 3px #00000008;
+  --bc-shadow-md: 0 3px 12px #0000000a;
+  --bc-shadow-lg: 0 8px 24px #00000012;
+
+  --bc-transition: 150ms ease;
+
+  color: var(--bc-text);
+  font-family: var(--bc-font);
+  line-height: 1.5;
+}
+
+.bc-theme *,
+.bc-theme *::before,
+.bc-theme *::after {
+  box-sizing: border-box;
+}
+
+.bc-theme button,
+.bc-theme input,
+.bc-theme select,
+.bc-theme textarea {
+  font: inherit;
+}
+
+.bc-theme button {
+  cursor: pointer;
+}
+
+.bc-theme button:disabled {
+  cursor: not-allowed;
+}
+
+.bc-theme :focus-visible {
+  outline: 3px solid #839f90;
+  outline-offset: 4px;
+}
+
+.bc-theme ::selection {
+  background: var(--bc-primary-soft);
+  color: var(--bc-primary);
+}
+
+@keyframes bc-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bc-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes bc-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-theme *,
+  .bc-theme *::before,
+  .bc-theme *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

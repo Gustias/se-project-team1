@@ -1,0 +1,189 @@
+
+.bc-explore {
+  animation: bc-fade-in 180ms ease;
+}
+
+.bc-explore-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin: 22px 0 16px;
+}
+
+.bc-explore-search {
+  flex: 1;
+  width: auto;
+  max-width: 380px;
+}
+
+.bc-sort-control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.bc-sort-control label {
+  font-size: 13px;
+  color: var(--bc-text-secondary);
+}
+
+.bc-sort-control select {
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-sm);
+  background: var(--bc-surface);
+  color: var(--bc-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bc-explore-result-count {
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.bc-explore-row {
+  align-items: center;
+}
+
+.bc-explore-member-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+.bc-explore-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.bc-membership-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--bc-primary);
+  font-size: 12px;
+}
+
+.bc-non-member-label {
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+}
+
+.bc-explore-view-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--bc-primary);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bc-explore-view-link:hover {
+  text-decoration: underline;
+}
+
+.bc-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding-top: 26px;
+}
+
+.bc-pagination span {
+  font-size: 13px;
+  color: var(--bc-text-secondary);
+}
+
+.bc-pagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-sm);
+  color: var(--bc-text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: background var(--bc-transition);
+}
+
+.bc-pagination button:hover:not(:disabled) {
+  background: var(--bc-surface-muted);
+}
+
+.bc-pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .bc-explore-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .bc-explore-search {
+    width: 100%;
+    max-width: none;
+  }
+
+  .bc-sort-control {
+    justify-content: space-between;
+  }
+
+  .bc-explore-row {
+    flex-wrap: wrap;
+  }
+
+  .bc-explore-actions {
+    width: 100%;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .bc-pagination {
+    gap: 10px;
+  }
+}
+
+.bc-explore-toolbar {
+  margin: 0 0 20px;
+}
+
+.bc-explore-search {
+  max-width: 420px;
+}
+
+.bc-sort-control select {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 8px;
+}
+
+.bc-explore-result-count {
+  margin-bottom: 18px;
+}
+
+.bc-pagination {
+  padding-top: 32px;
+}
