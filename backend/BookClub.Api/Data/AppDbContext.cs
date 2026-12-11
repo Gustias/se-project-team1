@@ -74,6 +74,9 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .IsRequired()
                 .HasMaxLength(120);
 
+            entity.Property(c => c.IsPublic)
+                .HasDefaultValue(true);
+
             entity.HasOne(c => c.Book)
                 .WithMany(b => b.BookClubs)
                 .HasForeignKey(c => c.BookId)

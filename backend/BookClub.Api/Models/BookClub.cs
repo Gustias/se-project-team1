@@ -1,10 +1,11 @@
-
 namespace BookClub.Api.Models;
 
 public class BookClub
 {
     public int Id { get; set; }
     public required string Name { get; set; }
+
+    public bool IsPublic { get; set; } = true;
 
     public required int BookId { get; set; }
     public Book Book { get; set; } = null!;
