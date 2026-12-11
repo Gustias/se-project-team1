@@ -91,6 +91,44 @@ namespace BookClub.Api.Migrations
                     b.ToTable("BookClubs");
                 });
 
+            modelBuilder.Entity("BookClub.Api.Models.BookClubInvitation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookClubId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("RedeemedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookClubId");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("BookClubInvitations");
+                });
+
             modelBuilder.Entity("BookClub.Api.Models.BookRatingEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -443,6 +481,17 @@ namespace BookClub.Api.Migrations
                     b.Navigation("Book");
 
                     b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("BookClub.Api.Models.BookClubInvitation", b =>
+                {
+                    b.HasOne("BookClub.Api.Models.BookClub", "BookClub")
+                        .WithMany()
+                        .HasForeignKey("BookClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BookClub");
                 });
 
             modelBuilder.Entity("BookClub.Api.Models.BookRatingEntry", b =>
