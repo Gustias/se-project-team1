@@ -20,7 +20,7 @@ export async function getBookClub(id, signal) {
   return handle(response);
 }
 
-export async function createBookClub({ name, bookId }) {
+export async function createBookClub({ name, bookId, isPublic = true }) {
   const csrfToken = await getCsrfToken();
 
   const response = await fetch(BOOK_CLUBS_URL, {
@@ -30,7 +30,7 @@ export async function createBookClub({ name, bookId }) {
       "Content-Type": "application/json",
       "X-CSRF-TOKEN": csrfToken,
     },
-    body: JSON.stringify({ name, bookId }),
+    body: JSON.stringify({ name, bookId, isPublic }),
   });
 
   return handle(response);
@@ -94,6 +94,25 @@ export async function leaveBookClub(id) {
       headers: {
         "X-CSRF-TOKEN": csrfToken,
       },
+    }
+  );
+
+  return handle(response);
+}
+
+export async function updateBookClubVisibility(id, isPublic) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/${id}/visibility`,
+    {
+      method: "PUT",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({ isPublic }),
     }
   );
 

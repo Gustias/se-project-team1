@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 
 import BookCover from "./BookCover.jsx";
+import { VisibilityBadge } from "./ClubVisibility.jsx";
 import "./ClubCard.css";
 import Button from "../../components/ui/Button.jsx";
 import { UserPlus } from "lucide-react";
@@ -60,6 +61,8 @@ export default function ClubCard({
             />
           )}
         </div>
+
+        <VisibilityBadge isPublic={club.isPublic} />
 
         <div className="bc-card-reading">
           <span className="bc-card-eyebrow">

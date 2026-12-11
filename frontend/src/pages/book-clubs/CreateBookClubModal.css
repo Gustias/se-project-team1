@@ -293,8 +293,8 @@
 }
 
 .bc-create-dialog::backdrop {
-  background: rgba(22, 30, 25, 0.48);
-  backdrop-filter: blur(4px);
+  background: rgba(22, 30, 25, 0.55);
+  backdrop-filter: none;
 }
 
 .bc-modal-header {
@@ -489,4 +489,17 @@
   .bc-picker-results {
     max-height: 200px;
   }
+}
+
+body:has(.bc-create-dialog[open]) #root {
+  filter: blur(3px);
+}
+
+.bc-create-dialog::backdrop {
+  background: rgba(22, 30, 25, 0.35);
+  backdrop-filter: none;
+}
+
+.bc-create-dialog[open] {
+  animation: bc-fade-in 180ms ease;
 }

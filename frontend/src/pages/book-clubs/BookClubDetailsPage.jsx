@@ -23,6 +23,10 @@ import {
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import BookCover from "./BookCover.jsx";
+import {
+  VisibilityBadge,
+  ClubVisibilitySettings,
+} from "./ClubVisibility.jsx";
 
 import "../../styles/design-system.css";
 import "./BookClubs.css";
@@ -228,6 +232,7 @@ export default function BookClubDetailsPage({
               <h1>{club.name}</h1>
 
               <div className="bc-details-meta">
+                <VisibilityBadge isPublic={club.isPublic} />
                 <span>
                   <Users size={15} />
                   {club.memberCount}{" "}
@@ -335,6 +340,20 @@ export default function BookClubDetailsPage({
                   </div>
                 </div>
               </section>
+              {isOwner && (
+                <ClubVisibilitySettings
+                  key={club.id}
+                  club={club}
+                  onSaved={(isPublic) => {
+                    setClub((previous) =>
+                      previous?.id === club.id
+                        ? { ...previous, isPublic }
+                        : previous
+                    );
+                  }}
+                />
+              )}
+
               <section className="bc-details-panel bc-membership-panel">
                 <div className="bc-panel-heading">
                   <h2>Your membership</h2>
