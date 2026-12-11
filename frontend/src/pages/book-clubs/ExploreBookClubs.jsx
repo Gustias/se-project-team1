@@ -22,65 +22,6 @@ import "./ExploreBookClubs.css";
 
 const PAGE_SIZE = 10;
 
-function ExploreClubRow({ club }) {
-  return (
-    <div className="bc-club-row bc-explore-row">
-      <BookCover club={club} />
-
-      <div className="bc-club-info">
-        <h3>{club.name}</h3>
-
-        <div className="bc-club-book">
-          <span className="bc-reading-label">
-            Currently reading
-          </span>
-
-          <span className="bc-book-title">
-            {club.bookTitle}
-          </span>
-
-          {club.bookAuthor && (
-            <span className="bc-book-author">
-              {club.bookAuthor}
-            </span>
-          )}
-        </div>
-
-        <div className="bc-explore-member-count">
-          <Users size={14} strokeWidth={1.7} />
-          <span>
-            {club.memberCount}{" "}
-            {club.memberCount === 1 ? "member" : "members"}
-          </span>
-        </div>
-      </div>
-
-      <div className="bc-explore-actions">
-        {club.isMember ? (
-          <>
-            <span className="bc-membership-label">
-              <Check size={14} />
-              Member
-            </span>
-
-            <Link
-              to={`/book-clubs/${club.id}`}
-              className="bc-explore-view-link"
-            >
-              View club
-              <ChevronRight size={16} />
-            </Link>
-          </>
-        ) : (
-          <span className="bc-non-member-label">
-            Not a member
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function ExploreSkeleton() {
   return (
     <div

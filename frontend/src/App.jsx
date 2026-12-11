@@ -1,31 +1,84 @@
 
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Route,
   Routes,
   useNavigate,
 } from "react-router-dom";
 
-import BookSearch from "./components/BookSearch.jsx";
-import ReadingStats from "./components/ReadingStats.jsx";
-import Login from "./components/Login.jsx";
-import Register from "./components/Register.jsx";
-import CurrentlyReading from "./components/CurrentlyReading.jsx";
-import PersonalLibrary from "./components/PersonalLibrary.jsx";
 import SiteHeader from "./components/SiteHeader.jsx";
-
-import BookPage from "./pages/book/BookPage.jsx";
-import BookOverview from "./pages/book/BookOverview.jsx";
-import BookEditions from "./pages/book/BookEditions.jsx";
-import BookReadingProgress from "./pages/book/BookReadingProgress.jsx";
-
-import BookClubsPage from "./pages/book-clubs/BookClubsPage.jsx";
-import BookClubDetailsPage from "./pages/book-clubs/BookClubDetailsPage.jsx";
 
 import {
   getCurrentUser,
   logout,
 } from "./api/client.js";
+
+const BookSearch = lazy(() =>
+  import("./components/BookSearch.jsx")
+);
+
+const ReadingStats = lazy(() =>
+  import("./components/ReadingStats.jsx")
+);
+
+const Login = lazy(() =>
+  import("./components/Login.jsx")
+);
+
+const Register = lazy(() =>
+  import("./components/Register.jsx")
+);
+
+const CurrentlyReading = lazy(() =>
+  import("./components/CurrentlyReading.jsx")
+);
+
+const PersonalLibrary = lazy(() =>
+  import("./components/PersonalLibrary.jsx")
+);
+
+const BookPage = lazy(() =>
+  import("./pages/book/BookPage.jsx")
+);
+
+const BookOverview = lazy(() =>
+  import("./pages/book/BookOverview.jsx")
+);
+
+const BookEditions = lazy(() =>
+  import("./pages/book/BookEditions.jsx")
+);
+
+const BookReadingProgress = lazy(() =>
+  import("./pages/book/BookReadingProgress.jsx")
+);
+
+const BookClubsPage = lazy(() =>
+  import("./pages/book-clubs/BookClubsPage.jsx")
+);
+
+const BookClubDetailsPage = lazy(() =>
+  import("./pages/book-clubs/BookClubDetailsPage.jsx")
+);
+
+function PageLoading() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        minHeight: "240px",
+        color: "#737b72",
+        fontSize: "14px",
+      }}
+    >
+      Loading page...
+    </div>
+  );
+}
 
 function App() {
   const [user, setUser] = useState(null);
@@ -70,71 +123,79 @@ function App() {
       />
 
       <main className="container">
-        <Routes>
-          <Route path="/" element={<BookSearch />} />
-
-          <Route
-            path="/books/:externalId"
-            element={<BookPage />}
-          >
-            <Route index element={<BookOverview />} />
-
+        <Suspense fallback={<PageLoading />}>
+          <Routes>
             <Route
-              path="editions"
-              element={<BookEditions />}
+              path="/"
+              element={<BookSearch />}
             />
 
             <Route
-              path="progress"
-              element={<BookReadingProgress />}
+              path="/books/:externalId"
+              element={<BookPage />}
+            >
+              <Route
+                index
+                element={<BookOverview />}
+              />
+
+              <Route
+                path="editions"
+                element={<BookEditions />}
+              />
+
+              <Route
+                path="progress"
+                element={<BookReadingProgress />}
+              />
+            </Route>
+
+            <Route
+              path="/stats"
+              element={<ReadingStats />}
             />
-          </Route>
 
-          <Route
-            path="/stats"
-            element={<ReadingStats />}
-          />
+            <Route
+              path="/library"
+              element={<PersonalLibrary />}
+            />
 
-          <Route
-            path="/library"
-            element={<PersonalLibrary />}
-          />
+            <Route
+              path="/reading"
+              element={<CurrentlyReading />}
+            />
 
-          <Route
-            path="/reading"
-            element={<CurrentlyReading />}
-          />
+            <Route
+              path="/login"
+              element={<Login onLogin={setUser} />}
+            />
 
-          <Route
-            path="/login"
-            element={<Login onLogin={setUser} />}
-          />
+            <Route
+              path="/register"
+              element={<Register />}
+            />
 
-          <Route
-            path="/register"
-            element={<Register />}
-          />
+            <Route
+              path="/book-clubs"
+              element={
+                <BookClubsPage
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
+            />
 
-          <Route
-            path="/book-clubs"
-            element={
-              <BookClubsPage
-                user={user}
-                loadingUser={loadingUser}
-              />
-            }
-          />
-
-          <Route
-            path="/book-clubs/:id"
-            element={
-              <BookClubDetailsPage
-                user={user}
-                loadingUser={loadingUser}
-              />
-            }
-          />
-        </Routes>
+            <Route
+              path="/book-clubs/:id"
+              element={
+                <BookClubDetailsPage
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
+            />
+          </Routes>
+        </Suspense>
       </main>
     </>
   );
