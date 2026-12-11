@@ -291,4 +291,59 @@ public class BookClubService
 
         return true;
     }
+    public async Task<bool> UpdateVisibilityAsync(
+        int id,
+        int userId,
+        bool isPublic,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction =
+            await _dbContext.Database.BeginTransactionAsync(
+                cancellationToken);
+
+        var clubs = await _dbContext.BookClubs
+            .FromSqlInterpolated($"""
+                SELECT *
+                FROM "BookClubs"
+                WHERE "Id" = {id}
+                    AND "CreatedByUserId" = {userId}
+                FOR NO KEY UPDATE
+                """)
+            .ToListAsync(cancellationToken);
+
+        var club = clubs.SingleOrDefault();
+
+        if (club is null)
+        {
+            return false;
+        }
+
+        if (club.IsPublic == isPublic)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+
+        club.IsPublic = isPublic;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var now = DateTime.UtcNow;
+
+        await _dbContext.BookClubInvitations
+            .Where(invitation =>
+                invitation.BookClubId == id &&
+                invitation.RedeemedAtUtc == null &&
+                invitation.RevokedAtUtc == null &&
+                invitation.ExpiresAtUtc > now)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    invitation => invitation.RevokedAtUtc,
+                    (DateTime?)now),
+                cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+
+        return true;
+    }
 }

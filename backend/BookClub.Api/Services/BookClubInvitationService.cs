@@ -29,14 +29,23 @@ public class BookClubInvitationService
         int userId,
         CancellationToken cancellationToken = default)
     {
-        var authorized = await _dbContext.BookClubs
-            .AnyAsync(
-                club => club.Id == clubId &&
-                    club.CreatedByUserId == userId &&
-                    !club.IsPublic,
+        await using var transaction =
+            await _dbContext.Database.BeginTransactionAsync(
                 cancellationToken);
 
-        if (!authorized)
+        var clubs = await _dbContext.BookClubs
+            .FromSqlInterpolated($"""
+                SELECT *
+                FROM "BookClubs"
+                WHERE "Id" = {clubId}
+                    AND "CreatedByUserId" = {userId}
+                    AND NOT "IsPublic"
+                FOR NO KEY UPDATE
+                """)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        if (clubs.Count == 0)
         {
             return null;
         }
@@ -57,6 +66,8 @@ public class BookClubInvitationService
         _dbContext.BookClubInvitations.Add(invitation);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         return new CreatedBookClubInvitationDto(
             invitation.Id,

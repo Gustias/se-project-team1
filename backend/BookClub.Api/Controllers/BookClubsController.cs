@@ -167,4 +167,29 @@ public class BookClubsController : ControllerBase
             });
         }
     }
+
+    [HttpPut("{id:int}/visibility")]
+    public async Task<IActionResult> UpdateVisibility(
+        int id,
+        [FromBody] UpdateBookClubVisibilityDto request,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId is null)
+        {
+            return Unauthorized();
+        }
+
+        var updated = await _bookClubService
+            .UpdateVisibilityAsync(
+                id,
+                userId.Value,
+                request.IsPublic,
+                cancellationToken);
+
+        return updated
+            ? NoContent()
+            : NotFound();
+    }
 }
