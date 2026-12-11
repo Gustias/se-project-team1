@@ -1,4 +1,3 @@
-
 using System.ComponentModel.DataAnnotations;
 
 namespace BookClub.Api.DTOs;
@@ -11,4 +10,6 @@ public class CreateBookClubDto
 
     [Range(1, int.MaxValue)]
     public int BookId { get; set; }
+
+    public bool IsPublic { get; set; } = true;
 }

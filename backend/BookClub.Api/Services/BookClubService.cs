@@ -32,6 +32,7 @@ public class BookClubService
             BookAuthor = club.Book.Author,
             BookExternalId = club.Book.ExternalId,
             BookIsbn13 = club.Book.Isbn13,
+            IsPublic = club.IsPublic,
             BookIsbn10 = club.Book.Isbn10
         };
 
@@ -67,7 +68,8 @@ public class BookClubService
             Name = name,
             BookId = book.Id,
             CreatedByUserId = userId,
-            CreatedAtUtc = now
+            CreatedAtUtc = now,
+            IsPublic = request.IsPublic
         };
 
         club.Memberships.Add(new ClubMembership
@@ -93,6 +95,7 @@ public class BookClubService
             BookAuthor = book.Author,
             BookExternalId = book.ExternalId,
             BookIsbn13 = book.Isbn13,
+            IsPublic = club.IsPublic,
             BookIsbn10 = book.Isbn10
         };
     }
@@ -132,7 +135,7 @@ public class BookClubService
     {
         var query = _dbContext.BookClubs
             .AsNoTracking()
-            .AsQueryable();
+            .Where(club => club.IsPublic);
 
         var search = request.Search?.Trim();
 
@@ -177,6 +180,7 @@ public class BookClubService
                 CreatedByUserId = club.CreatedByUserId,
                 CreatedAtUtc = club.CreatedAtUtc,
                 MemberCount = club.Memberships.Count,
+                IsPublic = club.IsPublic,
                 IsMember = club.Memberships.Any(
                     membership => membership.UserId == userId)
             })
@@ -197,7 +201,10 @@ public class BookClubService
     {
         var exists = await _dbContext.BookClubs
             .AnyAsync(
-                club => club.Id == id,
+                club => club.Id == id &&
+                    (club.IsPublic ||
+                    club.Memberships.Any(
+                        membership => membership.UserId == userId)),
                 cancellationToken);
 
         if (!exists)
@@ -253,7 +260,10 @@ public class BookClubService
         var club = await _dbContext.BookClubs
             .Include(club => club.Memberships)
             .FirstOrDefaultAsync(
-                club => club.Id == id,
+                club => club.Id == id &&
+                    (club.IsPublic ||
+                    club.Memberships.Any(
+                        membership => membership.UserId == userId)),
                 cancellationToken);
 
         if (club is null)

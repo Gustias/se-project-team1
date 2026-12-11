@@ -146,4 +146,93 @@ public class BookClubServiceTests
         Assert.Empty(empty.Items);
         Assert.Equal(0, empty.TotalCount);
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Create_PersistsClubVisibility(bool isPublic)
+    {
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+
+        var club = await service.CreateAsync(1, new CreateBookClubDto
+        {
+            Name = "Dune Readers",
+            BookId = 1,
+            IsPublic = isPublic
+        });
+
+        Assert.Equal(isPublic, club.IsPublic);
+        Assert.Equal(isPublic, Assert.Single(db.BookClubs).IsPublic);
+
+        var fetched = await service.GetAsync(club.Id, 1);
+
+        Assert.NotNull(fetched);
+        Assert.Equal(isPublic, fetched.IsPublic);
+    }
+
+    [Fact]
+    public async Task Discover_ExcludesPrivateClubs()
+    {
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+
+        var publicClub = await CreateAsync(service, "Public Readers");
+
+        await service.CreateAsync(1, new CreateBookClubDto
+        {
+            Name = "Private Readers",
+            BookId = 1,
+            IsPublic = false
+        });
+
+        var result = await service.DiscoverAsync(
+            2,
+            new DiscoverBookClubsQueryDto());
+
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal(publicClub.Id, Assert.Single(result.Items).Id);
+    }
+
+    [Fact]
+    public async Task PrivateClub_NonMemberCannotAccessJoinOrLeave()
+    {
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+
+        var club = await service.CreateAsync(1, new CreateBookClubDto
+        {
+            Name = "Private Readers",
+            BookId = 1,
+            IsPublic = false
+        });
+
+        Assert.Null(await service.GetAsync(club.Id, 2));
+        Assert.Null(await service.JoinAsync(club.Id, 2));
+        Assert.False(await service.LeaveAsync(club.Id, 2));
+        Assert.Empty(await service.GetMineAsync(2));
+
+        Assert.Single(db.ClubMemberships);
+    }
+
+    [Fact]
+    public async Task PrivateClub_OwnerCanAccessClub()
+    {
+        using var db = await CreateContextAsync();
+        var service = new BookClubService(db);
+
+        var club = await service.CreateAsync(1, new CreateBookClubDto
+        {
+            Name = "Private Readers",
+            BookId = 1,
+            IsPublic = false
+        });
+
+        var fetched = await service.GetAsync(club.Id, 1);
+        var mine = await service.GetMineAsync(1);
+
+        Assert.NotNull(fetched);
+        Assert.False(fetched.IsPublic);
+        Assert.Equal(club.Id, Assert.Single(mine).Id);
+    }
 }
