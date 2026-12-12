@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { login, getCurrentUser } from "../api/client.js";
+import Button from "./ui/Button.jsx";
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
@@ -34,33 +35,63 @@ function Login({ onLogin }) {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Login</h2>
+  <div className="bc-theme bc-auth-page">
+    <header className="bc-page-heading">
+      <h1>Sign in</h1>
+      <p>Welcome back to BookClub.</p>
+    </header>
 
-      <label htmlFor="email">Email</label>
-      <input
-        id="email"
-        type="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        required
-      />
+    <form className="bc-auth-form" onSubmit={handleSubmit}>
+      <div className="bc-form-field">
+        <label className="bc-form-label" htmlFor="email">
+          Email
+        </label>
 
-      <label htmlFor="password">Password</label>
-      <input
-        id="password"
-        type="password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        required
-      />
+        <input
+          className="bc-input"
+          id="email"
+          type="email"
+          placeholder="Enter your email"
+          autoComplete="email"
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
+          required
+        />
+      </div>
 
-      {error && <p role="alert">{error}</p>}
+      <div className="bc-form-field">
+        <label className="bc-form-label" htmlFor="password">
+          Password
+        </label>
 
-      <button type="submit" disabled={loading}>
-        {loading ? "Logging in..." : "Login"}
-      </button>
+        <input
+          className="bc-input"
+          id="password"
+          type="password"
+          placeholder="Enter your password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          required
+        />
+      </div>
+
+      {error && (
+        <p className="bc-error-message" role="alert">
+          {error}
+        </p>
+      )}
+
+      <Button type="submit" loading={loading}>
+        {loading ? "Signing in..." : "Sign in"}
+      </Button>
+
+      <p className="bc-auth-footer">
+        Don't have an account?{" "}
+        <Link to="/register">Sign up</Link>
+      </p>
     </form>
+  </div>
   );
 }
 
