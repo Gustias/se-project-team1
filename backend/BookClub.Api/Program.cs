@@ -116,6 +116,8 @@ builder.Services.AddAntiforgery(options =>
 
 var app = builder.Build();
 
+await app.ApplyMigrationsAsync();
+
 app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
