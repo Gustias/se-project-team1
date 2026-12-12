@@ -52,8 +52,8 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         if (statusCode == StatusCodes.Status500InternalServerError)
         {
             _logger.LogError(
-                exception,
-                "Unhandled exception occurred while processing the request.");
+                "Unhandled exception occurred while processing the request. Exception type: {ExceptionType}",
+                exception.GetType().Name);
         }
 
         httpContext.Response.StatusCode = statusCode;
