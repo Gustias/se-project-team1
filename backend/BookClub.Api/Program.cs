@@ -4,12 +4,24 @@ using BookClub.Api.Exceptions;
 using BookClub.Api.Models;
 using BookClub.Api.Services;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Grafana.OpenTelemetry;
 
 var builder = WebApplication.CreateBuilder(args);
+
+var keyPath = builder.Configuration["DataProtection:KeyPath"];
+
+if (!string.IsNullOrWhiteSpace(keyPath))
+{
+    var keyDirectory = Directory.CreateDirectory(keyPath);
+
+    builder.Services.AddDataProtection()
+        .SetApplicationName("BookClub")
+        .PersistKeysToFileSystem(keyDirectory);
+}
 
 builder.Services.AddOpenTelemetry()
     .WithTracing(configure =>
