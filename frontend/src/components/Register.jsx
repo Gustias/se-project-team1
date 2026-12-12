@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+
 import { register } from "../api/client.js";
+import { isInvitationToken } from "../pages/book-clubs/invitationLink.js";
 
 function Register() {
   const [userName, setUserName] = useState("");
@@ -10,6 +15,7 @@ function Register() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -18,7 +24,17 @@ function Register() {
 
     try {
       await register(userName, email, password);
-      navigate("/login");
+
+      const token = location.state?.invitationToken;
+
+      if (isInvitationToken(token)) {
+        navigate("/login", {
+          replace: true,
+          state: { invitationToken: token },
+        });
+      } else {
+        navigate("/login");
+      }
     } catch (err) {
       setError(err.message);
     } finally {

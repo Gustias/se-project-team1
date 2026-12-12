@@ -1,4 +1,3 @@
-﻿
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -23,6 +22,7 @@ import {
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import BookCover from "./BookCover.jsx";
+import ClubInvitations from "./ClubInvitations.jsx";
 import {
   VisibilityBadge,
   ClubVisibilitySettings,
@@ -149,9 +149,9 @@ export default function BookClubDetailsPage({
   const bookPath = club ? getBookPath(club) : null;
 
   const isOwner =
-  club &&
-  user &&
-  String(club.createdByUserId) === String(user.id);
+    club &&
+    user &&
+    String(club.createdByUserId) === String(user.id);
 
   async function handleLeave() {
     if (leaving || isOwner) return;
@@ -242,7 +242,7 @@ export default function BookClubDetailsPage({
                 </span>
 
                 <span className="bc-meta-separator">
-                  Â·
+                  ·
                 </span>
 
                 <span>
@@ -250,7 +250,9 @@ export default function BookClubDetailsPage({
                 </span>
               </div>
             </div>
-            <span className="bc-details-role">{isOwner ? "Club owner" : "Club member"}</span>
+            <span className="bc-details-role">
+              {isOwner ? "Club owner" : "Club member"}
+            </span>
           </header>
 
           <div className="bc-details-overview">
@@ -269,14 +271,16 @@ export default function BookClubDetailsPage({
 
                 <div className="bc-current-book">
                   <div className="bc-details-artwork">
-                  <BookCover
-                    club={club}
-                    className="bc-details-cover"
-                  />
+                    <BookCover
+                      club={club}
+                      className="bc-details-cover"
+                    />
                   </div>
 
                   <div className="bc-current-book-info">
-                    <span className="bc-page-eyebrow">Clubâ€™s current book</span>
+                    <span className="bc-page-eyebrow">
+                      Club’s current book
+                    </span>
                     <h3>{club.bookTitle}</h3>
 
                     {club.bookAuthor && (
@@ -297,6 +301,13 @@ export default function BookClubDetailsPage({
                   </div>
                 </div>
               </div>
+
+              {isOwner && club.isPublic === false && (
+                <ClubInvitations
+                  key={club.id}
+                  clubId={club.id}
+                />
+              )}
             </section>
 
             <aside className="bc-details-sidebar">
@@ -340,6 +351,7 @@ export default function BookClubDetailsPage({
                   </div>
                 </div>
               </section>
+
               {isOwner && (
                 <ClubVisibilitySettings
                   key={club.id}

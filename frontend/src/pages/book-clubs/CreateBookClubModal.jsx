@@ -1,5 +1,4 @@
-﻿
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import {
   X,
   Search,
@@ -328,7 +327,7 @@ export default function CreateBookClubModal({
                             {book.author ||
                               "Unknown author"}
                             {book.year
-                              ? ` Â· ${book.year}`
+                              ? ` · ${book.year}`
                               : ""}
                           </span>
                         </div>

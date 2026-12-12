@@ -1,4 +1,4 @@
-﻿import { BASE_URL, getCsrfToken, handle } from "./client.js";
+import { BASE_URL, getCsrfToken, handle } from "./client.js";
 
 const BOOK_CLUBS_URL = `${BASE_URL}/api/book-clubs`;
 
@@ -113,6 +113,72 @@ export async function updateBookClubVisibility(id, isPublic) {
         "X-CSRF-TOKEN": csrfToken,
       },
       body: JSON.stringify({ isPublic }),
+    }
+  );
+
+  return handle(response);
+}
+
+export async function getBookClubInvitations(clubId, signal) {
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/${clubId}/invitations`,
+    {
+      credentials: "include",
+      cache: "no-store",
+      signal,
+    }
+  );
+
+  return handle(response);
+}
+
+export async function createBookClubInvitation(clubId) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/${clubId}/invitations`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+    }
+  );
+
+  return handle(response);
+}
+
+export async function revokeBookClubInvitation(clubId, invitationId) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/${clubId}/invitations/${invitationId}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+    }
+  );
+
+  return handle(response);
+}
+
+export async function acceptBookClubInvitation(token) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/invitations/accept`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({ token }),
     }
   );
 

@@ -1,16 +1,16 @@
-﻿
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   Users,
   Check,
+  UserPlus,
 } from "lucide-react";
 
+import Button from "../../components/ui/Button.jsx";
 import BookCover from "./BookCover.jsx";
 import { VisibilityBadge } from "./ClubVisibility.jsx";
+
 import "./ClubCard.css";
-import Button from "../../components/ui/Button.jsx";
-import { UserPlus } from "lucide-react";
 
 const coverThemes = [
   "sand",

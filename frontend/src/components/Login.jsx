@@ -1,6 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import {
+  useLocation,
+  useNavigate,
+} from "react-router-dom";
+
 import { login, getCurrentUser } from "../api/client.js";
+import { invitationPath } from "../pages/book-clubs/invitationLink.js";
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
@@ -9,6 +14,7 @@ function Login({ onLogin }) {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -24,8 +30,16 @@ function Login({ onLogin }) {
       }
 
       onLogin(user);
-      navigate("/");
-      
+
+      const destination = invitationPath(
+        location.state?.invitationToken
+      );
+
+      if (destination) {
+        navigate(destination, { replace: true });
+      } else {
+        navigate("/");
+      }
     } catch (err) {
       setError(err.message);
     } finally {

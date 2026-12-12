@@ -23,13 +23,13 @@
   gap: 12px;
   padding: 14px;
   border: 1px solid var(--bc-border);
-  border-radius: 9px;
+  border-radius: var(--bc-radius-md);
   background: var(--bc-surface);
   color: var(--bc-text-secondary);
   cursor: pointer;
   transition:
-    background 150ms ease,
-    border-color 150ms ease;
+    background var(--bc-transition),
+    border-color var(--bc-transition);
 }
 
 .bc-visibility-option:hover {
@@ -37,7 +37,7 @@
 }
 
 .bc-visibility-option.bc-visibility-selected {
-  border-color: #9db19e;
+  border-color: var(--bc-primary-border-active);
   background: var(--bc-primary-soft);
   color: var(--bc-primary);
 }
@@ -91,7 +91,7 @@
   width: fit-content;
   padding: 4px 8px;
   border: 1px solid transparent;
-  border-radius: 5px;
+  border-radius: var(--bc-radius-sm);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.3;
@@ -101,13 +101,13 @@
 .bc-visibility-public {
   color: var(--bc-primary);
   background: var(--bc-primary-soft);
-  border-color: #d3ded5;
+  border-color: var(--bc-primary-border);
 }
 
 .bc-visibility-private {
-  color: #806442;
-  background: #f4ede2;
-  border-color: #e6d9c6;
+  color: var(--bc-warning);
+  background: var(--bc-warning-soft);
+  border-color: var(--bc-warning-border);
 }
 
 .bc-visibility-settings {
@@ -142,4 +142,11 @@
 
 .bc-visibility-success {
   color: var(--bc-primary);
+}
+
+@media (max-width: 480px) {
+  .bc-visibility-option {
+    gap: 9px;
+    padding: 12px;
+  }
 }
