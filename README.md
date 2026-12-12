@@ -28,6 +28,8 @@ The backend already supports real book search through Open Library and reading-p
 - User registration, login, and logout using ASP.NET Core Identity
 - Cookie-based authentication
 - CSRF protection
+- Application monitoring with OpenTelemetry and Grafana Cloud
+- Book search and cache performance metrics
 
 ## Current Frontend Features
 
@@ -76,6 +78,14 @@ Later development may include:
 ### External API
 
 - Open Library
+
+### Observability
+
+- OpenTelemetry
+- Grafana Cloud
+- Prometheus (prom)
+- Loki (logs)
+- Tempo (traces)
 
 ## Architecture
 
@@ -326,6 +336,145 @@ The migration was tested on a separate Neon database branch
 
 Do not apply this migration to the shared Neon database
 until the team is ready to merge and apply these changes.
+
+## Observability and Monitoring
+
+The backend uses OpenTelemetry and Grafana Cloud to monitor application health, performance, and errors.
+
+### Monitoring Setup
+
+The OpenTelemetry service name, exporter endpoint, and protocol are configured in `Properties/launchSettings.json`.
+
+To enable telemetry export, navigate to the backend project:
+
+```bash
+cd backend/BookClub.Api
+```
+
+Set the Grafana authorization header using .NET User Secrets:
+
+```bash
+dotnet user-secrets set "OTEL_EXPORTER_OTLP_HEADERS" "Authorization=Basic <your-grafana-credentials>"
+```
+
+Obtain the authorization value from the team's Grafana Cloud configuration.
+
+Grafana credentials must not be committed to the repository.
+
+Start the backend:
+
+```bash
+dotnet run --launch-profile https
+```
+
+Telemetry is exported under the service name `bookclub-api`.
+
+### Available Telemetry
+
+The backend collects:
+
+- Incoming HTTP request count and duration
+- HTTP response status codes and error rates
+- Outgoing HTTP request duration and failures
+- Open Library API performance
+- Application logs
+- Distributed traces
+
+This telemetry helps identify slow requests, external API failures, and unexpected backend errors.
+
+### Application-Specific Metrics
+
+The backend also collects custom metrics using `System.Diagnostics.Metrics`.
+
+| Metric                        | Description                                                               |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `bookclub_search_count_total` | Number of initiated book searches, including cached searches.             |
+| `bookclub_cache_hits_total`   | Number of searches that find a result in the initial cache lookup.        |
+| `bookclub_cache_misses_total` | Number of searches that do not find a result in the initial cache lookup. |
+
+Cache misses do not necessarily correspond to outgoing Open Library requests, as concurrent searches may share an in-progress request.
+
+These metrics help evaluate book search activity and cache effectiveness.
+
+### Viewing Metrics in Grafana
+
+Open the team's Grafana Cloud instance, navigate to **Explore**, and select the Prometheus data source.
+
+Example PromQL queries:
+
+**Book searches over the last 5 minutes:**
+
+```promql
+sum(increase(bookclub_search_count_total[5m]))
+```
+
+**Cache hit ratio over the last 5 minutes (%):**
+
+```promql
+100 * sum(rate(bookclub_cache_hits_total[5m]))
+/
+(
+    sum(rate(bookclub_cache_hits_total[5m]))
+    + sum(rate(bookclub_cache_misses_total[5m]))
+)
+```
+
+**Average Open Library request duration in seconds:**
+
+```promql
+sum(rate(http_client_request_duration_seconds_sum{server_address="openlibrary.org"}[5m]))
+/
+sum(rate(http_client_request_duration_seconds_count{server_address="openlibrary.org"}[5m]))
+```
+
+**Backend HTTP 5xx responses over the last 5 minutes:**
+
+```promql
+sum(increase(http_server_request_duration_seconds_count{http_response_status_code=~"5.."}[5m]))
+```
+
+Generate application activity before viewing metrics. Rate-based queries may return no meaningful value when there are no requests within the selected time window.
+
+### Viewing Logs and Traces
+
+To view application logs, select the Loki data source in Grafana Explore.
+
+Example query for unexpected backend errors:
+
+```logql
+{service_name="bookclub-api"} |= "Unhandled exception occurred while processing the request."
+```
+
+To inspect individual requests and their execution time, select the Tempo data source.
+
+Example TraceQL query for book search requests:
+
+```traceql
+{ resource.service.name = "bookclub-api" && span.http.route = "api/books/search" }
+```
+
+### Data Privacy
+
+Telemetry must not contain passwords, authentication tokens, database credentials, or personal user data.
+
+- Grafana credentials are stored using .NET User Secrets.
+- Custom metrics collect numeric counters without user-specific attributes or search terms.
+- HTTP query values are redacted in the inspected telemetry.
+- Entity Framework Core sensitive data logging is not enabled.
+
+Exception messages and stack traces may still contain sensitive information. Developers must avoid including sensitive data in exceptions and application logs.
+
+### Testing
+
+Application-specific metrics are covered by unit tests using `MeterListener`.
+
+To run the backend test suite, navigate to the `backend` folder and run:
+
+```bash
+dotnet test tests/BookClub.Api.Tests
+```
+
+Docker must be running for integration tests that use Testcontainers.
 
 ## Git Workflow
 
