@@ -110,6 +110,16 @@ public class BookClubInvitationService
         int userId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction =
+            await _dbContext.Database.BeginTransactionAsync(
+                cancellationToken);
+
+        if (!await BookClubWriteLock.AcquireAsync(
+            _dbContext, clubId, cancellationToken))
+        {
+            return false;
+        }
+
         var now = DateTime.UtcNow;
 
         var updated = await _dbContext.BookClubInvitations
@@ -126,6 +136,8 @@ public class BookClubInvitationService
                     (DateTime?)now),
                 cancellationToken);
 
+        await transaction.CommitAsync(cancellationToken);
+
         return updated == 1;
     }
 
@@ -134,16 +146,37 @@ public class BookClubInvitationService
         int userId,
         CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrEmpty(token) ||
+            token.Length != 64 ||
+            !token.All(Uri.IsHexDigit))
+        {
+            return null;
+        }
+
         var hash = HashToken(token);
-        var now = DateTime.UtcNow;
 
         await using var transaction =
             await _dbContext.Database.BeginTransactionAsync(
                 cancellationToken);
 
+        var clubId = await _dbContext.BookClubInvitations
+            .Where(i => i.TokenHash == hash)
+            .Select(i => (int?)i.BookClubId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (clubId is null ||
+            !await BookClubWriteLock.AcquireAsync(
+                _dbContext, clubId.Value, cancellationToken))
+        {
+            return null;
+        }
+
+        var now = DateTime.UtcNow;
+
         var updated = await _dbContext.BookClubInvitations
             .Where(i =>
                 i.TokenHash == hash &&
+                i.BookClubId == clubId.Value &&
                 i.ExpiresAtUtc > now &&
                 i.RedeemedAtUtc == null &&
                 i.RevokedAtUtc == null &&
@@ -162,14 +195,9 @@ public class BookClubInvitationService
             return null;
         }
 
-        var clubId = await _dbContext.BookClubInvitations
-            .Where(i => i.TokenHash == hash)
-            .Select(i => i.BookClubId)
-            .SingleAsync(cancellationToken);
-
         var membership = new ClubMembership
         {
-            BookClubId = clubId,
+            BookClubId = clubId.Value,
             UserId = userId,
             JoinedAtUtc = now
         };
