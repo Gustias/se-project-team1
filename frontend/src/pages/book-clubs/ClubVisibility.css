@@ -113,13 +113,28 @@
 .bc-visibility-settings {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
   margin: 0;
 }
 
+.bc-visibility-settings .bc-visibility-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
 .bc-visibility-settings .bc-visibility-option {
-  padding: 12px;
-  gap: 9px;
+  align-items: start;
+  padding: 18px;
+  gap: 12px;
+}
+
+.bc-visibility-settings .bc-visibility-option input {
+  margin-top: 3px;
+}
+
+.bc-visibility-settings > .bc-button {
+  align-self: flex-start;
 }
 
 .bc-visibility-notice {
@@ -142,6 +157,12 @@
 
 .bc-visibility-success {
   color: var(--bc-primary);
+}
+
+@media (max-width: 720px) {
+  .bc-visibility-settings .bc-visibility-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 480px) {

@@ -1,4 +1,4 @@
-﻿.bc-create-dialog {
+.bc-create-dialog {
   max-height: calc(100dvh - 40px);
   margin: auto;
   padding: 0;
@@ -6,7 +6,7 @@
   border: 1px solid var(--bc-border);
   background: var(--bc-surface);
   color: var(--bc-text);
-  width: min(580px, calc(100% - 32px));
+  width: min(640px, calc(100% - 32px));
   border-radius: var(--bc-radius-xl);
   box-shadow: 0 24px 80px #17251d30;
   scrollbar-width: thin;
@@ -74,8 +74,8 @@
 .bc-modal-body {
   display: flex;
   flex-direction: column;
-  padding: 28px;
-  gap: 28px;
+  padding: 32px;
+  gap: 30px;
 }
 
 .bc-form-field {

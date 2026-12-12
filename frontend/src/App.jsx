@@ -200,6 +200,17 @@ function App() {
             />
 
             <Route
+              path="/book-clubs/:id/manage"
+              element={
+                <BookClubDetailsPage
+                  user={user}
+                  loadingUser={loadingUser}
+                  management
+                />
+              }
+            />
+
+            <Route
               path="/book-clubs/:id"
               element={
                 <BookClubDetailsPage

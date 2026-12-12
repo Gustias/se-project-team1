@@ -1,7 +1,7 @@
 .bc-invitations {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 22px;
 }
 
 .bc-invitations .bc-panel-heading {
@@ -11,8 +11,8 @@
 .bc-invite-description {
   margin: 0;
   color: var(--bc-text-secondary);
-  font-size: 13px;
-  line-height: 1.6;
+  font-size: 14px;
+  line-height: 1.7;
 }
 
 .bc-invite-actions,
@@ -25,9 +25,9 @@
 
 .bc-invite-share {
   display: grid;
-  gap: 12px;
+  gap: 14px;
   min-width: 0;
-  padding: 16px;
+  padding: 22px;
   border: 1px solid var(--bc-primary-border);
   border-radius: var(--bc-radius-md);
   background: var(--bc-primary-soft);
@@ -53,8 +53,8 @@
   flex: 1 1 220px;
   width: 100%;
   min-width: 0;
-  min-height: 36px;
-  padding: 8px 12px;
+  min-height: 44px;
+  padding: 10px 14px;
   border: 1px solid var(--bc-border);
   border-radius: var(--bc-radius-sm);
   background: var(--bc-surface);
@@ -79,7 +79,7 @@
 .bc-invite-list-heading h3 {
   margin: 0;
   color: var(--bc-text);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -89,12 +89,9 @@
 }
 
 .bc-invite-list {
-  max-height: 400px;
   padding: 0;
   margin: 0;
-  overflow-y: auto;
   list-style: none;
-  scrollbar-width: thin;
 }
 
 .bc-invite-row {
@@ -102,7 +99,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 0;
+  padding: 18px 0;
   border-top: 1px solid var(--bc-border);
 }
 
@@ -119,7 +116,7 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 12px;
+  gap: 8px 16px;
 }
 
 .bc-invite-row-main {

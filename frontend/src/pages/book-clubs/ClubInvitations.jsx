@@ -247,7 +247,6 @@ export default function ClubInvitations({ clubId }) {
 
       <div className="bc-invite-actions">
         <Button
-          size="sm"
           icon={Plus}
           disabled={busy || loading}
           onClick={generate}
@@ -256,7 +255,6 @@ export default function ClubInvitations({ clubId }) {
         </Button>
 
         <Button
-          size="sm"
           variant="secondary"
           icon={RefreshCw}
           disabled={busy || loading}
@@ -287,7 +285,6 @@ export default function ClubInvitations({ clubId }) {
             />
 
             <Button
-              size="sm"
               variant="secondary"
               icon={Copy}
               onClick={copyLink}

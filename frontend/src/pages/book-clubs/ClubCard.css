@@ -1,44 +1,38 @@
-
 .bc-club-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 
 .bc-club-card {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--bc-border);
-  border-radius: 12px;
+  border-radius: var(--bc-radius-lg);
   background: var(--bc-surface);
   color: var(--bc-text);
   text-decoration: none;
-  transition:
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    transform 180ms ease;
-}
-
-.bc-club-card--interactive {
-  cursor: pointer;
+  transition: border-color var(--bc-transition),
+    box-shadow var(--bc-transition);
 }
 
 .bc-club-card--interactive:hover {
-  transform: translateY(-3px);
-  border-color: #b6c4b5;
-  box-shadow: 0 8px 24px #293e2e0d;
+  border-color: var(--bc-primary-border-active);
+  box-shadow: var(--bc-shadow-md);
 }
 
 .bc-card-artwork {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 190px;
-  padding: 22px;
-  overflow: hidden;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 208px;
+  padding: 20px 14px;
+}
+
+.bc-card-artwork--loading {
+  padding: 0;
 }
 
 .bc-artwork--sand {
@@ -66,98 +60,85 @@
 }
 
 .bc-card-artwork .bc-card-cover {
-  width: 100px;
-  height: 148px;
-  flex: 0 0 auto;
-  border-radius: 2px 4px 4px 2px;
-  background: transparent;
-  filter: drop-shadow(5px 8px 7px #00000025);
-  transition: transform 200ms ease;
-}
-
-.bc-card-artwork .bc-card-cover img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.bc-club-card--interactive:hover .bc-card-cover {
-  transform: translateY(-3px) rotate(-2deg);
-}
-
-.bc-card-membership {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 9px;
-  border-radius: 5px;
-  background: #ffffffeb;
-  color: #29483f;
-  font-size: 11px;
-  font-weight: 600;
+  width: 96px;
+  height: 140px;
+  max-width: 100%;
+  filter: drop-shadow(3px 5px 5px #00000025);
 }
 
 .bc-card-content {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  padding: 20px;
+  min-width: 0;
+  padding: 22px;
 }
 
 .bc-card-heading {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .bc-card-heading h3 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 650;
-  letter-spacing: -0.5px;
-  line-height: 1.4;
+  color: var(--bc-text);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .bc-card-arrow {
   flex-shrink: 0;
-  color: #879286;
-  transition: transform 180ms ease;
+  margin-top: 3px;
+  color: var(--bc-text-secondary);
 }
 
 .bc-club-card--interactive:hover .bc-card-arrow {
-  transform: translate(2px, -2px);
   color: var(--bc-primary);
+}
+
+.bc-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 9px;
+}
+
+.bc-card-membership {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--bc-primary);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .bc-card-reading {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-top: 20px;
-  margin-bottom: 20px;
+  gap: 3px;
+  margin: 18px 0 16px;
 }
 
 .bc-card-eyebrow {
-  color: #7d867b;
+  color: var(--bc-text-secondary);
   font-size: 11px;
-  font-weight: 500;
 }
 
 .bc-card-book-title {
   color: var(--bc-text);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 500;
   overflow-wrap: anywhere;
 }
 
 .bc-card-author {
   color: var(--bc-text-secondary);
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 
@@ -166,10 +147,8 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   margin-top: auto;
-  padding-top: 15px;
-  border-top: 1px solid #e9ece6;
 }
 
 .bc-card-members {
@@ -180,30 +159,40 @@
   font-size: 12px;
 }
 
-.bc-card-action {
-  color: var(--bc-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.bc-club-card--interactive .bc-card-action {
-  color: var(--bc-primary);
-  font-weight: 600;
-}
-
 @media (max-width: 960px) {
   .bc-club-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 }
 
-@media (max-width: 560px) {
-  .bc-club-grid {
-    grid-template-columns: 1fr;
-    gap: 16px;
+@media (max-width: 480px) {
+  .bc-club-card {
+    grid-template-columns: 94px minmax(0, 1fr);
   }
 
   .bc-card-artwork {
-    height: 180px;
+    padding: 14px 8px;
+  }
+
+  .bc-card-artwork--loading {
+    padding: 0;
+  }
+
+  .bc-card-artwork .bc-card-cover {
+    width: 72px;
+    height: 104px;
+  }
+
+  .bc-card-content {
+    padding: 16px;
+  }
+
+  .bc-card-heading h3 {
+    font-size: 16px;
+  }
+
+  .bc-card-reading {
+    margin: 14px 0;
   }
 }

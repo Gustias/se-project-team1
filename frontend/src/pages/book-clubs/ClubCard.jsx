@@ -40,13 +40,6 @@ export default function ClubCard({
           club={club}
           className="bc-card-cover"
         />
-
-        {discovery && isMember && (
-          <span className="bc-card-membership">
-            <Check size={12} />
-            Member
-          </span>
-        )}
       </div>
 
       <div className="bc-card-content">
@@ -62,7 +55,16 @@ export default function ClubCard({
           )}
         </div>
 
-        <VisibilityBadge isPublic={club.isPublic} />
+        <div className="bc-card-meta">
+          <VisibilityBadge isPublic={club.isPublic} />
+
+          {discovery && isMember && (
+            <span className="bc-card-membership">
+              <Check size={13} />
+              Member
+            </span>
+          )}
+        </div>
 
         <div className="bc-card-reading">
           <span className="bc-card-eyebrow">
@@ -88,11 +90,7 @@ export default function ClubCard({
             {club.memberCount === 1 ? "member" : "members"}
           </span>
 
-          {isMember ? (
-            <span className="bc-card-action">
-              Open club
-            </span>
-          ) : (
+          {!isMember && (
             <Button
               size="sm"
               icon={UserPlus}
