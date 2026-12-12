@@ -1,4 +1,4 @@
-import { BASE_URL, getCsrfToken, handle } from "./client.js";
+﻿import { BASE_URL, getCsrfToken, handle } from "./client.js";
 
 const BOOK_CLUBS_URL = `${BASE_URL}/api/book-clubs`;
 

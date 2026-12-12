@@ -1,4 +1,4 @@
-
+﻿
 namespace BookClub.Api.DTOs;
 
 public class GetBookClubDto

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using System.Globalization;
 using BookClub.Api.DTOs;
 
 namespace BookClub.Api.Services;
@@ -63,7 +64,7 @@ public class OpenLibraryService
 
         var url =
             $"search.json?q={encodedQuery}&limit={limit}" +
-            "&fields=key,title,author_name,cover_i,first_publish_year,isbn,publisher";
+            "&fields=key,title,author_name,cover_i,first_publish_year,isbn,publisher,alternative_title,author_alternative_name";
 
         using var response =
             await _httpClient.GetAsync(
@@ -93,15 +94,11 @@ public class OpenLibraryService
         if (!isIsbn)
         {
             docs = docs.Where(book =>
-                book.Title!.Contains(
-                    normalizedQuery,
-                    StringComparison.OrdinalIgnoreCase)
-                ||
-                (book.AuthorName?.Any(author =>
-                    author.Contains(
-                        normalizedQuery,
-                        StringComparison.OrdinalIgnoreCase))
-                ?? false));
+            new[] { book.Title! }
+                .Concat(book.AlternativeTitles ?? [])
+                .Concat(book.AuthorName ?? [])
+                .Concat(book.AuthorAlternativeNames ?? [])
+                .Any(text => Matches(text, normalizedQuery)));
         }
 
         return docs
@@ -235,6 +232,12 @@ public class OpenLibraryService
             Items = items
         };
     }
+
+    private static bool Matches(string text, string query) =>
+        CultureInfo.InvariantCulture.CompareInfo.IndexOf(
+            text,
+            query,
+            CompareOptions.IgnoreCase) >= 0; // add  | CompareOptions.IgnoreNonSpace to ignore diacritics
 
     // Open Library returns the description either as a plain string
     // or as an object like { "type": "/type/text", "value": "..." }.
@@ -382,5 +385,11 @@ public class OpenLibraryService
 
         [JsonPropertyName("publisher")]
         public List<string>? Publishers { get; set; }
+
+        [JsonPropertyName("alternative_title")]
+        public List<string>? AlternativeTitles { get; set; }
+
+        [JsonPropertyName("author_alternative_name")]
+        public List<string>? AuthorAlternativeNames { get; set; }
     }
 }

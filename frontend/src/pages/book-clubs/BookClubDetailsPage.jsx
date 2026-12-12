@@ -1,4 +1,4 @@
-
+﻿
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -242,7 +242,7 @@ export default function BookClubDetailsPage({
                 </span>
 
                 <span className="bc-meta-separator">
-                  ·
+                  Â·
                 </span>
 
                 <span>
@@ -276,7 +276,7 @@ export default function BookClubDetailsPage({
                   </div>
 
                   <div className="bc-current-book-info">
-                    <span className="bc-page-eyebrow">Club’s current book</span>
+                    <span className="bc-page-eyebrow">Clubâ€™s current book</span>
                     <h3>{club.bookTitle}</h3>
 
                     {club.bookAuthor && (
