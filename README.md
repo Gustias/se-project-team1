@@ -314,6 +314,13 @@ The project uses Entity Framework Core with PostgreSQL.
 
 Application-specific data belongs in the database. The project does not copy the complete Open Library catalog into PostgreSQL.
 
+### Database Migrations
+
+Schema changes are managed with EF Core migrations. Pending migrations are applied automatically when the API starts.
+- On a clean database, all migrations are applied.
+- On an existing database, only pending migrations are applied.
+- If a migration fails, error is logged at `Critical` level and the application does not start.
+
 ### Authentication Database Changes
 
 ASP.NET Core Identity is used to store user accounts.
