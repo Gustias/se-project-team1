@@ -199,6 +199,18 @@ public class BookClubService
         int userId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _dbContext.Database.IsNpgsql()
+            ? await _dbContext.Database.BeginTransactionAsync(
+                cancellationToken)
+            : null;
+
+        if (transaction is not null &&
+            !await BookClubWriteLock.AcquireAsync(
+                _dbContext, id, cancellationToken))
+        {
+            return null;
+        }
+
         var exists = await _dbContext.BookClubs
             .AnyAsync(
                 club => club.Id == id &&
@@ -247,16 +259,36 @@ public class BookClubService
             }
         }
 
-        return await GetAsync(
+        var result = await GetAsync(
             id,
             userId,
             cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return result;
     }
+
     public async Task<bool> LeaveAsync(
         int id,
         int userId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _dbContext.Database.IsNpgsql()
+            ? await _dbContext.Database.BeginTransactionAsync(
+                cancellationToken)
+            : null;
+
+        if (transaction is not null &&
+            !await BookClubWriteLock.AcquireAsync(
+                _dbContext, id, cancellationToken))
+        {
+            return false;
+        }
+
         var club = await _dbContext.BookClubs
             .Include(club => club.Memberships)
             .FirstOrDefaultAsync(
@@ -282,6 +314,11 @@ public class BookClubService
 
         if (membership is null)
         {
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
             return true;
         }
 
@@ -289,8 +326,14 @@ public class BookClubService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return true;
     }
+
     public async Task<bool> UpdateVisibilityAsync(
         int id,
         int userId,
