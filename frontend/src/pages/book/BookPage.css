@@ -141,3 +141,69 @@
     padding: 8px 12px;
   }
 }
+
+/* Book section */
+
+.bc-book-section {
+  padding: 28px;
+  background: var(--bc-surface);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+}
+
+.bc-book-section h2 {
+  margin: 0 0 16px;
+  color: var(--bc-text);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* Book overview */
+
+.bc-book-description {
+  max-width: 850px;
+  margin: 0;
+  color: var(--bc-text);
+  font-size: 15px;
+  line-height: 1.8;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.bc-book-section .bc-book-meta {
+  margin: 0;
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+}
+
+.bc-book-information {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--bc-border);
+}
+
+.bc-book-information-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 20px;
+  margin: 0;
+}
+
+.bc-book-information-grid dt {
+  margin-bottom: 5px;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+}
+
+.bc-book-information-grid dd {
+  margin: 0;
+  color: var(--bc-text);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .bc-book-section {
+    padding: 20px;
+  }
+}
