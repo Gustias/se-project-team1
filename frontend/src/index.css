@@ -142,11 +142,11 @@ body {
 
 .book-card h2 {
   font-size: 18px;
-  margin-bottom: 8px;
+  margin: 14px 0 4px;
 }
 
-.book-card .info h2 + p {
-  margin-top: 0;
+.book-card .info > p {
+  margin: 0 0 8px;
 }
 
 .no-cover {
@@ -409,6 +409,12 @@ body {
   color: white;
 }
 
+.book-card .view-editions-btn {
+  height: 42px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
 .book-section {
   background: white;
   padding: 20px;
@@ -425,4 +431,14 @@ body {
 
 .book-section .editions-title {
   margin: 0 0 12px;
+}
+
+.book-card .reading-list {
+  width: 100%;
+}
+
+.book-card .reading-list label,
+.book-card .reading-list select,
+.book-card .reading-list > button {
+  width: 100%;
 }
