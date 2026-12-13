@@ -207,3 +207,133 @@
     padding: 20px;
   }
 }
+
+/* Book editions */
+
+.bc-editions-heading {
+  margin-bottom: 20px;
+}
+
+.bc-editions-heading h2 {
+  margin: 0 0 6px;
+  color: var(--bc-text);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.bc-editions-heading p {
+  margin: 0;
+  color: var(--bc-text-secondary);
+  font-size: 14px;
+}
+
+.bc-editions-count {
+  margin: 0 0 16px;
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+}
+
+.bc-editions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bc-book-edition {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 20px;
+  background: var(--bc-surface);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+}
+
+.bc-edition-cover {
+  width: 80px;
+  height: 120px;
+  flex-shrink: 0;
+  object-fit: contain;
+  background: var(--bc-surface-muted);
+  border-radius: var(--bc-radius-sm);
+}
+
+.bc-edition-info {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bc-edition-info h3 {
+  margin: 0 0 8px;
+  color: var(--bc-text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.bc-edition-info .bc-book-meta {
+  margin: 0 0 5px;
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+}
+
+.bc-edition-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--bc-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bc-edition-link:hover {
+  text-decoration: underline;
+}
+
+.bc-editions-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.bc-editions-loading {
+  padding: 32px 0;
+  color: var(--bc-text-secondary);
+  font-size: 14px;
+  text-align: center;
+}
+
+.bc-editions-empty {
+  padding: 48px 24px;
+  color: var(--bc-text-secondary);
+  text-align: center;
+}
+
+.bc-editions-empty h3 {
+  margin: 12px 0 6px;
+  color: var(--bc-text);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.bc-editions-empty p {
+  margin: 0;
+  font-size: 14px;
+}
+
+@media (max-width: 600px) {
+  .bc-book-edition {
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .bc-edition-cover {
+    width: 60px;
+    height: 90px;
+  }
+}

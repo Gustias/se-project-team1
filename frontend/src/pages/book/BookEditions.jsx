@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { client } from "../../api/index.js";
+import { BookOpen, ExternalLink, ChevronDown } from "lucide-react";
+import Button from "../../components/ui/Button.jsx";
 
 const PAGE_SIZE = 20;
 
@@ -18,32 +20,48 @@ function EditionRow({ edition }) {
   ].filter(Boolean);
 
   return (
-    <li className="edition">
+    <li className="bc-book-edition">
       {edition.coverUrl && !imgFailed ? (
         <img
+          className="bc-edition-cover"
           src={edition.coverUrl}
           alt=""
           loading="lazy"
           onError={() => setImgFailed(true)}
         />
       ) : (
-        <div className="no-cover">No cover</div>
+        <div className="bc-edition-cover bc-book-no-cover">
+          <BookOpen size={24} />
+          <span>No cover</span>
+        </div>
       )}
 
-      <div className="edition-info">
+      <div className="bc-edition-info">
         <h3>
           {edition.title}
           {edition.subtitle ? `: ${edition.subtitle}` : ""}
         </h3>
-        {meta.length > 0 && <p className="meta">{meta.join(" · ")}</p>}
-        {edition.isbn13 && <p className="meta">ISBN-13: {edition.isbn13}</p>}
-        {edition.isbn10 && <p className="meta">ISBN-10: {edition.isbn10}</p>}
+
+        {meta.length > 0 && (
+          <p className="bc-book-meta">{meta.join(" · ")}</p>
+        )}
+
+        {edition.isbn13 && (
+          <p className="bc-book-meta">ISBN-13: {edition.isbn13}</p>
+        )}
+
+        {edition.isbn10 && (
+          <p className="bc-book-meta">ISBN-10: {edition.isbn10}</p>
+        )}
+
         <a
+          className="bc-edition-link"
           href={`https://openlibrary.org/books/${edition.externalId}`}
           target="_blank"
           rel="noreferrer"
         >
           View on Open Library
+          <ExternalLink size={14} />
         </a>
       </div>
     </li>
@@ -106,29 +124,55 @@ function BookEditions() {
   }
 
   return (
-    <div className="book-section">
-      <h3 className="editions-title">
-        {total > 0 ? `${total} editions` : "Editions"}
-      </h3>
+    <section className="bc-book-editions">
+      <header className="bc-editions-heading">
+        <h2>Available editions</h2>
+        <p>Explore different editions of this book.</p>
+      </header>
 
-      {error && <p className="error">{error}</p>}
+      {total > 0 && (
+        <p className="bc-editions-count">{total} editions</p>
+      )}
 
-      {!loading && !error && editions.length === 0 && <p>No editions found.</p>}
+      {error && (
+        <p className="bc-error-message" role="alert">
+          {error}
+        </p>
+      )}
 
-      <ul className="editions">
+      {!loading && !error && editions.length === 0 && (
+        <div className="bc-book-section bc-editions-empty">
+          <BookOpen size={32} />
+          <h3>No editions found</h3>
+          <p>No editions are available for this book.</p>
+        </div>
+      )}
+
+      <ul className="bc-editions-list">
         {editions.map((edition) => (
           <EditionRow key={edition.externalId} edition={edition} />
         ))}
       </ul>
 
-      {loading && <p>Loading editions...</p>}
-
-      {!loading && editions.length > 0 && nextOffset < total && (
-        <button type="button" className="load-more" onClick={handleLoadMore}>
-          Load more editions
-        </button>
+      {loading && editions.length === 0 && (
+        <p className="bc-editions-loading" role="status">
+          Loading editions...
+        </p>
       )}
-    </div>
+
+      {editions.length > 0 && (nextOffset < total || loading) && (
+        <div className="bc-editions-actions">
+          <Button
+            variant="secondary"
+            icon={ChevronDown}
+            loading={loading}
+            onClick={handleLoadMore}
+          >
+            {loading ? "Loading editions..." : "Load more editions"}
+          </Button>
+        </div>
+      )}
+    </section>
   );
 }
 
