@@ -337,3 +337,150 @@
     height: 90px;
   }
 }
+
+/* Reading progress */
+
+.bc-reading-progress .reading-progress-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.bc-reading-progress .reading-progress-panel,
+.bc-reading-progress .current-edition-card {
+  padding: 24px;
+  background: var(--bc-surface);
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+}
+
+.bc-reading-progress h4 {
+  margin: 0 0 16px;
+  color: var(--bc-text);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.bc-reading-progress .meta {
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bc-reading-progress .reading-progress-panel .progress-form {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--bc-border);
+  gap: 18px;
+}
+
+@media (max-width: 768px) {
+  .bc-reading-progress .reading-progress-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .bc-reading-progress .reading-progress-panel,
+  .bc-reading-progress .current-edition-card {
+    padding: 20px;
+  }
+
+  .bc-reading-progress .reading-progress-panel .progress-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Reading progress bar */
+
+.bc-reading-progress .reading-progress-summary {
+  margin: 0 0 12px;
+  color: var(--bc-primary);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bc-reading-progress .reading-progress-bar {
+  appearance: none;
+  width: 100%;
+  height: 10px;
+  margin-bottom: 0;
+  border: none;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--bc-primary-soft);
+}
+
+.bc-reading-progress .reading-progress-bar::-webkit-progress-bar {
+  background: var(--bc-primary-soft);
+}
+
+.bc-reading-progress .reading-progress-bar::-webkit-progress-value {
+  background: var(--bc-primary);
+  border-radius: 20px;
+}
+
+.bc-reading-progress .reading-progress-bar::-moz-progress-bar {
+  background: var(--bc-primary);
+  border-radius: 20px;
+}
+
+/* Progress actions */
+
+.bc-reading-progress .progress-actions {
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.bc-reading-progress .bc-clear-progress {
+  color: var(--bc-danger);
+}
+
+/* Current edition */
+
+.bc-reading-progress .current-edition-card {
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+
+.bc-reading-progress .current-edition-cover,
+.bc-reading-progress .current-edition-no-cover {
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface-muted);
+}
+
+.bc-reading-progress .current-edition-meta {
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+/* Edition picker */
+
+.bc-edition-picker {
+  margin-top: 32px;
+  padding-top: 28px;
+  border-top: 1px solid var(--bc-border);
+}
+
+.bc-edition-picker-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.bc-edition-picker-header .bc-editions-heading {
+  margin-bottom: 0;
+}
+
+.bc-select-edition {
+  margin-top: 10px;
+}
+
+.bc-reading-progress .reading-progress-panel .bc-success-message,
+.bc-reading-progress .reading-progress-panel .bc-error-message {
+  margin-top: 16px;
+}
