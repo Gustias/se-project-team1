@@ -148,6 +148,14 @@ function BookCard({ book }) {
           <p className="meta">First published: {book.year}</p>
         )}
 
+        <Link
+          className="view-editions-btn"
+          to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
+          state={{ book }}
+        >
+          View book
+        </Link>
+
         <div className="reading-list">
           <label>
             Reading status:
