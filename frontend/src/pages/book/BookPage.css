@@ -369,6 +369,9 @@
 }
 
 .bc-reading-progress .reading-progress-panel .progress-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
   margin-top: 24px;
   padding-top: 24px;
   border-top: 1px solid var(--bc-border);
@@ -429,6 +432,10 @@
 /* Progress actions */
 
 .bc-reading-progress .progress-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 10px;
   margin-top: 6px;
 }
@@ -440,17 +447,33 @@
 /* Current edition */
 
 .bc-reading-progress .current-edition-card {
+  display: flex;
+  flex-direction: column;
   gap: 14px;
   overflow-wrap: anywhere;
 }
 
 .bc-reading-progress .current-edition-cover,
 .bc-reading-progress .current-edition-no-cover {
+  width: 140px;
+  height: 200px;
+  object-fit: contain;
+  align-self: center;
   border-radius: var(--bc-radius-md);
   background: var(--bc-surface-muted);
 }
 
+.bc-reading-progress .current-edition-no-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bc-text-secondary);
+}
+
 .bc-reading-progress .current-edition-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   color: var(--bc-text-secondary);
   font-size: 13px;
   line-height: 1.6;
