@@ -704,3 +704,23 @@ body {
   background: #839690;
   color: white;
 }
+
+.book-cover-link {
+  display: block;
+  cursor: pointer;
+}
+
+.book-cover-link img,
+.book-cover-link .no-cover {
+  transition: opacity var(--bc-transition);
+}
+
+.book-cover-link:hover img,
+.book-cover-link:hover .no-cover {
+  opacity: 0.85;
+}
+
+.book-card .book-link:hover {
+  color: var(--bc-primary);
+  text-decoration: underline;
+}
