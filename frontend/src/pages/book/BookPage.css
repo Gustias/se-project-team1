@@ -1,0 +1,143 @@
+/* Book page layout */
+
+.bc-book-page {
+  padding: 22px 0 48px;
+}
+
+/* Back navigation */
+
+.bc-book-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: var(--bc-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.bc-book-back:hover {
+  text-decoration: underline;
+}
+
+/* Book header */
+
+.bc-book-header {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin-bottom: 32px;
+}
+
+.bc-book-cover {
+  width: 140px;
+  height: 210px;
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface-muted);
+}
+
+.bc-book-no-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+}
+
+.bc-book-heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bc-book-eyebrow {
+  display: block;
+  margin-bottom: 9px;
+  color: #788677;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.bc-book-heading h1 {
+  margin: 0 0 8px;
+  color: #25332a;
+  font-size: clamp(28px, 4vw, 42px);
+  font-weight: 650;
+  letter-spacing: -1.5px;
+  line-height: 1.15;
+}
+
+.bc-book-heading p {
+  margin: 0 0 8px;
+  color: var(--bc-text-secondary);
+  font-size: 16px;
+}
+
+.bc-book-heading .bc-book-meta {
+  font-size: 13px;
+}
+
+/* Book navigation tabs */
+
+.bc-book-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  gap: 3px;
+  padding: 4px;
+  margin-bottom: 28px;
+  background: #e9ece6;
+  border-radius: 9px;
+}
+
+.bc-book-tabs a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: var(--bc-radius-sm);
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  transition: var(--bc-transition);
+}
+
+.bc-book-tabs a:hover {
+  color: var(--bc-primary);
+}
+
+.bc-book-tabs a.active {
+  background: var(--bc-surface);
+  color: var(--bc-primary);
+  box-shadow: var(--bc-shadow-sm);
+}
+
+/* Responsive layout */
+
+@media (max-width: 600px) {
+  .bc-book-page {
+    padding-top: 8px;
+  }
+
+  .bc-book-header {
+    gap: 18px;
+  }
+
+  .bc-book-cover {
+    width: 100px;
+    height: 150px;
+  }
+
+  .bc-book-tabs a {
+    padding: 8px 12px;
+  }
+}

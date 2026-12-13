@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useParams } from "react-router-dom";
 import { client } from "../../api/index.js";
+import { ArrowLeft, BookOpen } from "lucide-react";
+import "./BookPage.css";
 
 // Add new sections here (and a matching <Route> in App.jsx).
 const TABS = [
@@ -57,32 +59,49 @@ function BookPage() {
   }, [externalId]);
 
   return (
-    <section className="book-page">
-      <Link className="back-link" to="/">← Back to search</Link>
+    <section className="bc-theme bc-book-page">
+      <Link className="bc-book-back" to="/">
+        <ArrowLeft size={16} />
+        Back to search
+      </Link>
 
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="bc-error-message" role="alert">
+         {error}
+        </p>
+      )}
 
       {book && (
-        <div className="book-header">
+        <header className="bc-book-header">
           {book.coverUrl && !imgFailed ? (
             <img
+              className="bc-book-cover"
               src={book.coverUrl}
               alt={book.title}
               onError={() => setImgFailed(true)}
             />
           ) : (
-            <div className="no-cover">No cover</div>
+            <div className="bc-book-cover bc-book-no-cover">
+              <BookOpen size={32} />
+              <span>No cover</span>
+            </div>
           )}
 
-          <div>
-            <h2>{book.title}</h2>
+          <div className="bc-book-heading">
+            <span className="bc-book-eyebrow">Book details</span>
+            <h1>{book.title}</h1>
             <p>{book.author || "Unknown author"}</p>
-            {book.year && <p className="meta">First published: {book.year}</p>}
+
+            {book.year && (
+              <p className="bc-book-meta">
+                First published: {book.year}
+              </p>
+            )}
           </div>
-        </div>
+        </header>
       )}
 
-      <nav className="book-tabs">
+      <nav className="bc-book-tabs" aria-label="Book sections">
         {TABS.map((tab) => (
           <NavLink key={tab.label} to={tab.to} end={tab.end}>
             {tab.label}
@@ -90,7 +109,6 @@ function BookPage() {
         ))}
       </nav>
 
-      {/* The active tab renders here and can read { book, externalId } */}
       <Outlet context={{ book, externalId }} />
     </section>
   );
