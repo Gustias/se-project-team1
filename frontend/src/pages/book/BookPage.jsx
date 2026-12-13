@@ -19,6 +19,7 @@ export function descriptionText(description) {
 function BookPage() {
   const { externalId } = useParams();
   const location = useLocation();
+  const searchPath = location.state?.searchPath ?? "/";
 
   const [book, setBook] = useState(null);
   const [error, setError] = useState("");
@@ -64,7 +65,7 @@ function BookPage() {
 
   return (
     <section className="bc-theme bc-book-page">
-      <Link className="bc-book-back" to="/">
+      <Link className="bc-book-back" to={searchPath}>
         <ArrowLeft size={16} />
         Back to search
       </Link>
@@ -107,7 +108,12 @@ function BookPage() {
 
       <nav className="bc-book-tabs" aria-label="Book sections">
         {TABS.map((tab) => (
-          <NavLink key={tab.label} to={tab.to} end={tab.end}>
+          <NavLink 
+            key={tab.label} 
+            to={tab.to} 
+            end={tab.end}
+            state={location.state}
+          >
             {tab.label}
           </NavLink>
         ))}

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { client } from "../api/index.js";
 
 function BookCard({ book }) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const location = useLocation();
+  const searchPath = location.pathname + location.search;
 
+  const [imgFailed, setImgFailed] = useState(false);
   const [status, setStatus] = useState("WantToRead");
   const [savedStatus, setSavedStatus] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -116,7 +118,7 @@ function BookCard({ book }) {
       <Link
         className="book-cover-link"
         to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
-        state={{ book }}
+        state={{ book, searchPath }}
         aria-label={`View details for ${book.title}`}
       >
         {book.coverUrl && !imgFailed ? (
@@ -136,7 +138,7 @@ function BookCard({ book }) {
           <Link
             className="book-link"
             to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
-            state={{ book }}
+            state={{ book, searchPath }}
           >
             {book.title}
           </Link>
@@ -151,7 +153,7 @@ function BookCard({ book }) {
         <Link
           className="view-editions-btn"
           to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
-          state={{ book }}
+          state={{ book, searchPath }}
         >
           View book
         </Link>

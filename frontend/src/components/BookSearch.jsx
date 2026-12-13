@@ -1,34 +1,67 @@
-import { useState } from "react";
 import { client } from "../api/index.js";
 import BookCard from "./BookCard.jsx";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
 function BookSearch() {
-  const [query, setQuery] = useState("");
-  const [searchedQuery, setSearchedQuery] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const searchedQuery = searchParams.get("q") ?? "";
+
+  const [query, setQuery] = useState(searchedQuery);
   const [books, setBooks] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function handleSearch(event) {
+  function handleSearch(event) {
     event.preventDefault();
 
     const trimmedQuery = query.trim();
 
     if (!trimmedQuery) return;
-    setSearchedQuery(trimmedQuery);
-    setLoading(true);
-    setError("");
 
+    setSearchParams({ q: trimmedQuery });
+  }
+
+  useEffect(() => {
+  setQuery(searchedQuery);
+  setError("");
+  setBooks([]);
+
+  if (!searchedQuery) {
+    setLoading(false);
+    return;
+  }
+
+  const controller = new AbortController();
+
+  setLoading(true);
+
+  async function loadBooks() {
     try {
-      const results = await client.searchBooks(trimmedQuery);
-      setBooks(results);
+      const results = await client.searchBooks(
+        searchedQuery,
+        controller.signal
+      );
+
+      if (!controller.signal.aborted) {
+        setBooks(results);
+      }
     } catch (err) {
-      setError(err.message);
-      setBooks([]);
+      if (!controller.signal.aborted) {
+        setError(err.message);
+        setBooks([]);
+      }
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   }
+
+  loadBooks();
+
+  return () => controller.abort();
+}, [searchedQuery]);
 
   return (
     <>
