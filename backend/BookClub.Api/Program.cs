@@ -4,12 +4,34 @@ using BookClub.Api.Exceptions;
 using BookClub.Api.Models;
 using BookClub.Api.Services;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Grafana.OpenTelemetry;
 
 var builder = WebApplication.CreateBuilder(args);
+
+if (builder.Environment.IsProduction())
+{
+    builder.Services.PostConfigure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = 1;
+    });
+}
+
+var keyPath = builder.Configuration["DataProtection:KeyPath"];
+
+if (!string.IsNullOrWhiteSpace(keyPath))
+{
+    var keyDirectory = Directory.CreateDirectory(keyPath);
+
+    builder.Services.AddDataProtection()
+        .SetApplicationName("BookClub")
+        .PersistKeysToFileSystem(keyDirectory);
+}
 
 builder.Services.AddOpenTelemetry()
     .WithTracing(configure =>
@@ -52,7 +74,9 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.Cookie.HttpOnly = true;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SameSite = builder.Environment.IsProduction()
+        ? SameSiteMode.Lax
+        : SameSiteMode.None;
 
     options.ExpireTimeSpan = TimeSpan.FromDays(7);
     options.SlidingExpiration = true;
@@ -110,9 +134,16 @@ builder.Services.AddAntiforgery(options =>
 {
     options.HeaderName = "X-CSRF-TOKEN";
 
-    options.Cookie.SameSite = SameSiteMode.None;
+    options.Cookie.SameSite = builder.Environment.IsProduction()
+        ? SameSiteMode.Lax
+        : SameSiteMode.None;
     options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 });
+
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>(
+        "database",
+        timeout: TimeSpan.FromSeconds(10));
 
 var app = builder.Build();
 
@@ -122,11 +153,16 @@ app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 
-app.UseCors("ReactApp");
+if (!app.Environment.IsProduction())
+{
+    app.UseCors("ReactApp");
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();
