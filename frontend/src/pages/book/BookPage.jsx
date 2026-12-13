@@ -28,30 +28,34 @@ function BookPage() {
   // header renders instantly; a direct link / refresh fetches it instead.
   useEffect(() => {
     const passed = location.state?.book;
+
+    const initialBook =
+      passed && client.toWorkId(passed.externalId) === externalId
+        ? passed
+        : null;
+
     setError("");
     setImgFailed(false);
+    setBook(initialBook);
 
-    if (passed && client.toWorkId(passed.externalId) === externalId) {
-      setBook(passed);
-      return;
-    }
-
-    setBook(null);
     const controller = new AbortController();
 
     client
       .getWork(externalId, controller.signal)
       .then((work) => {
         setBook({
+          ...initialBook,
           externalId,
-          title: work.title,
-          author: null,
-          description: work.description,
-          coverUrl: work.coverUrl,
+          title: work.title ?? initialBook?.title,
+          author: initialBook?.author ?? work.author ?? null,
+          description: work.description ?? initialBook?.description,
+          coverUrl: work.coverUrl ?? initialBook?.coverUrl,
         });
       })
       .catch((err) => {
-        if (err.name !== "AbortError") setError(err.message);
+        if (err.name !== "AbortError") {
+          setError(err.message);
+        }
       });
 
     return () => controller.abort();
