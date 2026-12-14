@@ -114,8 +114,18 @@ public class BookClubInvitationService
             await _dbContext.Database.BeginTransactionAsync(
                 cancellationToken);
 
-        if (!await BookClubWriteLock.AcquireAsync(
-            _dbContext, clubId, cancellationToken))
+        var clubs = await _dbContext.BookClubs
+            .FromSqlInterpolated($"""
+                SELECT *
+                FROM "BookClubs"
+                WHERE "Id" = {clubId}
+                    AND "CreatedByUserId" = {userId}
+                FOR NO KEY UPDATE
+                """)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        if (clubs.Count == 0)
         {
             return false;
         }

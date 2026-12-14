@@ -286,4 +286,63 @@ public class BookClubConcurrencyTests : IClassFixture<ApiFactory>
         Assert.Equal(acceptanceWon, await db.ClubMemberships.AnyAsync(
             m => m.BookClubId == clubId && m.UserId == memberId));
     }
+
+    [Fact]
+    public async Task Revoke_ByNonOwner_DoesNotWaitForClubLock()
+    {
+        var (owner, clubId) = await CreateClubAsync(isPublic: false);
+
+        using var created = await owner.PostAsync(
+            $"{Url}/{clubId}/invitations");
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var invitation = await created.Content
+            .ReadFromJsonAsync<Invitation>();
+
+        Assert.NotNull(invitation);
+
+        var nonOwner = new ApiTestClient(_factory);
+        var nonOwnerId = await nonOwner.RegisterAndLoginAsync();
+
+        using var holderScope = _factory.Services.CreateScope();
+        using var waiterScope = _factory.Services.CreateScope();
+
+        var holder = holderScope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
+
+        var waiter = waiterScope.ServiceProvider
+            .GetRequiredService<AppDbContext>();
+
+        using var timeout = new CancellationTokenSource(
+            TimeSpan.FromSeconds(15));
+
+        var cancellationToken = timeout.Token;
+
+        await using var transaction = await holder.Database
+            .BeginTransactionAsync(cancellationToken);
+
+        await holder.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE "BookClubs"
+            SET "IsPublic" = "IsPublic"
+            WHERE "Id" = {clubId}
+            """, cancellationToken);
+
+        var result = await new BookClubInvitationService(waiter)
+            .RevokeAsync(
+                clubId,
+                invitation.Id,
+                nonOwnerId,
+                cancellationToken);
+
+        Assert.False(result);
+
+        await transaction.RollbackAsync(cancellationToken);
+
+        var storedInvitation = await waiter.BookClubInvitations
+            .AsNoTracking()
+            .SingleAsync(i => i.Id == invitation.Id);
+
+        Assert.Null(storedInvitation.RevokedAtUtc);
+    }
 }
