@@ -2,6 +2,8 @@ using BookClub.Api.Data;
 using BookClub.Api.Exceptions;
 using BookClub.Api.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
+using BookClub.Api.DTOs;
 
 namespace BookClub.Api.Services;
 
@@ -87,5 +89,104 @@ public class BookClubDiscussionService
         }
 
         return comment.Id;
+    }
+    public async Task<BookClubDiscussionPageDto?> GetAsync(
+        int clubId,
+        int userId,
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        if (page < 1 || page > 100000 ||
+            pageSize < 1 || pageSize > 50)
+        {
+            throw new InvalidDiscussionCommentException(
+                "Invalid discussion pagination parameters.");
+        }
+
+        await using var transaction = _dbContext.Database.IsNpgsql()
+            ? await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.RepeatableRead,
+                cancellationToken)
+            : null;
+
+        var bookId = await _dbContext.BookClubs
+            .AsNoTracking()
+            .Where(club =>
+                club.Id == clubId &&
+                club.Memberships.Any(
+                    membership => membership.UserId == userId))
+            .Select(club => (int?)club.BookId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (bookId is null)
+        {
+            return null;
+        }
+
+        var readingProgress = await _dbContext.ReadingProgresses
+            .AsNoTracking()
+            .Where(progress =>
+                progress.UserId == userId &&
+                progress.BookId == bookId.Value)
+            .Select(progress => new
+            {
+                progress.Status,
+                progress.Progress
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        var viewerProgress = readingProgress is null
+            ? 0
+            : readingProgress.Status == ReadingStatus.Read
+                ? 100
+                : Math.Clamp(readingProgress.Progress, 0, 100);
+
+        var query = _dbContext.BookClubDiscussionComments
+            .AsNoTracking()
+            .Where(comment => comment.BookClubId == clubId);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var comments = await query
+            .OrderByDescending(comment => comment.CreatedAtUtc)
+            .ThenByDescending(comment => comment.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(comment => new BookClubDiscussionCommentDto
+            {
+                Id = comment.Id,
+                AuthorUserId = comment.AuthorUserId,
+                AuthorUserName =
+                    comment.AuthorUser.UserName ?? "Unknown user",
+
+                Content =
+                    comment.RequiredProgressPercent <= viewerProgress
+                        ? comment.Content
+                        : null,
+
+                IsSpoilerHidden =
+                    comment.RequiredProgressPercent > viewerProgress,
+
+                RequiredProgressPercent =
+                    comment.RequiredProgressPercent,
+
+                CreatedAtUtc = comment.CreatedAtUtc
+            })
+            .ToListAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return new BookClubDiscussionPageDto
+        {
+            Items = comments,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            ViewerProgressPercent = viewerProgress
+        };
     }
 }
