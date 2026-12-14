@@ -315,7 +315,10 @@ function ClubOverview({ club, isOwner }) {
           </p>
         </>
       ) : (
-        <ClubDiscussion clubId={club.id} />
+        <ClubDiscussion
+          clubId={club.id}
+          bookPath={getBookPath(club)}
+        />
       )}
     </>
   );

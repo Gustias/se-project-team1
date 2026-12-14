@@ -7,6 +7,8 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  BookOpen,
+  ShieldCheck,
 } from "lucide-react";
 
 import {
@@ -17,6 +19,8 @@ import {
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
+
+import { Link } from "react-router-dom";
 
 import "./ClubDiscussion.css";
 
@@ -30,7 +34,98 @@ function formatCommentDate(value) {
   }).format(new Date(value));
 }
 
-function DiscussionComment({ comment }) {
+function ReadingProgressSummary({ progress, bookPath }) {
+  return (
+    <div className="bc-discussion-reading-summary">
+      <div className="bc-discussion-reading-header">
+        <div className="bc-discussion-reading-title">
+          <BookOpen size={20} aria-hidden="true" />
+
+          <div>
+            <h3>Your reading progress</h3>
+            <p>Spoiler protection adapts to your progress.</p>
+          </div>
+        </div>
+
+        <strong>{progress}%</strong>
+      </div>
+
+      <div
+        className="bc-discussion-progress-track"
+        role="progressbar"
+        aria-label="Your reading progress"
+        aria-valuenow={progress}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
+        <div
+          className="bc-discussion-progress-fill"
+          style={{ width: `${progress}%` }}
+        />
+      </div>
+
+      <div className="bc-discussion-reading-footer">
+        <span>
+          <ShieldCheck size={15} aria-hidden="true" />
+          Spoiler protection is active
+        </span>
+
+        {bookPath && (
+          <Link
+            to={`${bookPath}/progress`}
+            className="bc-discussion-update-link"
+          >
+            Update progress
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SpoilerNotice({ requiredProgress, viewerProgress }) {
+  const remaining = Math.max(
+    0,
+    requiredProgress - viewerProgress
+  );
+
+  const unlockProgress = Math.min(
+    100,
+    (viewerProgress / Math.max(1, requiredProgress)) * 100
+  );
+
+  return (
+    <div className="bc-discussion-spoiler">
+      <div className="bc-discussion-spoiler-heading">
+        <LockKeyhole size={20} aria-hidden="true" />
+
+        <div>
+          <strong>Spoiler protected</strong>
+
+          <p>
+            This comment contains spoilers up to
+            {" "}{requiredProgress}% of the book.
+          </p>
+        </div>
+      </div>
+
+      <div className="bc-discussion-spoiler-track"
+        aria-hidden="true"
+      >
+        <div
+          style={{ width: `${unlockProgress}%` }}
+        />
+      </div>
+
+      <span className="bc-discussion-spoiler-caption">
+        Read another {remaining} percentage points to
+        unlock this comment.
+      </span>
+    </div>
+  );
+}
+
+function DiscussionComment({ comment, viewerProgress }) {
   const author = comment.authorUserName || "Unknown user";
 
   return (
@@ -48,15 +143,31 @@ function DiscussionComment({ comment }) {
           </time>
         </header>
 
-        {comment.isSpoilerHidden ? (
-          <div className="bc-discussion-hidden">
-            <LockKeyhole size={16} aria-hidden="true" />
+        <span
+          className={`bc-discussion-spoiler-label ${
+            comment.requiredProgressPercent === 0
+              ? "is-spoiler-free"
+              : ""
+          }`}
+        >
+          {comment.requiredProgressPercent === 0 ? (
+            <>
+              <ShieldCheck size={13} aria-hidden="true" />
+              Spoiler-free
+            </>
+          ) : (
+            <>
+              <BookOpen size={13} aria-hidden="true" />
+              Up to {comment.requiredProgressPercent}%
+            </>
+          )}
+        </span>
 
-            <span>
-              Reach {comment.requiredProgressPercent}% of the
-              book to view this comment.
-            </span>
-          </div>
+        {comment.isSpoilerHidden ? (
+          <SpoilerNotice
+            requiredProgress={comment.requiredProgressPercent}
+            viewerProgress={viewerProgress}
+          />
         ) : (
           <p className="bc-discussion-comment-content">
             {comment.content}
@@ -67,7 +178,68 @@ function DiscussionComment({ comment }) {
   );
 }
 
-export default function ClubDiscussion({ clubId }) {
+const spoilerLevels = [
+  { value: 0, label: "Spoiler-free" },
+  { value: 25, label: "25%" },
+  { value: 50, label: "50%" },
+  { value: 75, label: "75%" },
+  { value: 100, label: "Finished book" },
+];
+
+function SpoilerLevelPicker({ value, onChange, disabled }) {
+  return (
+    <fieldset
+      className="bc-spoiler-picker"
+      disabled={disabled}
+    >
+      <legend>Spoiler protection</legend>
+
+      <p>
+        How much should someone have read before seeing
+        your comment?
+      </p>
+
+      <div className="bc-spoiler-options">
+        {spoilerLevels.map((level) => (
+          <button
+            key={level.value}
+            type="button"
+            className="bc-spoiler-option"
+            aria-pressed={value === String(level.value)}
+            onClick={() => onChange(String(level.value))}
+          >
+            {level.label}
+          </button>
+        ))}
+      </div>
+
+      <label className="bc-spoiler-custom">
+        Required reading progress (%)
+
+        <input
+          type="number"
+          min={0}
+          max={100}
+          step={1}
+          required
+          placeholder="0–100"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </label>
+
+      {value !== "" && (
+        <span className="bc-spoiler-explanation">
+          {Number(value) === 0
+            ? "All club members will be able to read this comment."
+            : `Only members who have reached ${value}% of the book will be able to read this comment.`}
+        </span>
+      )}
+    </fieldset>
+  );
+}
+
+export default function ClubDiscussion({ clubId, bookPath }) {
   const [discussion, setDiscussion] = useState(null);
   const [page, setPage] = useState(1);
   const [retry, setRetry] = useState(0);
@@ -176,6 +348,13 @@ export default function ClubDiscussion({ clubId }) {
         </Button>
       </header>
 
+      {!loading && !error && discussion && (
+        <ReadingProgressSummary
+          progress={discussion.viewerProgressPercent}
+          bookPath={bookPath}
+        />
+      )}
+
       {!error && discussion && (
         <form
           className="bc-discussion-composer"
@@ -195,24 +374,13 @@ export default function ClubDiscussion({ clubId }) {
             onChange={(event) => setContent(event.target.value)}
           />
 
-          <div className="bc-discussion-composer-footer">
-            <label className="bc-discussion-progress-field">
-              Required reading progress (%)
+          <SpoilerLevelPicker
+            value={requiredProgress}
+            onChange={setRequiredProgress}
+            disabled={submitting}
+          />
 
-              <input
-                type="number"
-                min={0}
-                max={100}
-                step={1}
-                required
-                placeholder="0–100"
-                value={requiredProgress}
-                disabled={submitting}
-                onChange={(event) =>
-                  setRequiredProgress(event.target.value)
-                }
-              />
-            </label>
+          <div className="bc-discussion-composer-footer">
 
             <span className="bc-discussion-character-count">
               {content.length}/4000
@@ -273,6 +441,7 @@ export default function ClubDiscussion({ clubId }) {
             <DiscussionComment
               key={comment.id}
               comment={comment}
+              viewerProgress={discussion.viewerProgressPercent}
             />
           ))}
         </div>
