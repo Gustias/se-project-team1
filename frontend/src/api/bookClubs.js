@@ -207,3 +207,50 @@ export async function acceptBookClubInvitation(token) {
   if (response.status === 404) return null;
   return handle(response);
 }
+
+export async function getBookClubDiscussions(
+  clubId,
+  { page = 1, pageSize = 20 } = {},
+  signal
+) {
+  const params = new URLSearchParams({
+    page: String(page),
+    pageSize: String(pageSize),
+  });
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/${clubId}/discussions?${params}`,
+    {
+      credentials: "include",
+      cache: "no-store",
+      signal,
+    }
+  );
+
+  return handle(response);
+}
+
+export async function createBookClubDiscussion(
+  clubId,
+  { content, requiredProgressPercent }
+) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/${clubId}/discussions`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({
+        content,
+        requiredProgressPercent,
+      }),
+    }
+  );
+
+  return handle(response);
+}

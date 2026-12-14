@@ -16,6 +16,8 @@ import {
   LogOut,
   Settings,
   Link2,
+  BookOpen,
+  MessageCircle,
 } from "lucide-react";
 
 import {
@@ -26,6 +28,7 @@ import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import BookCover from "./BookCover.jsx";
 import ClubInvitations from "./ClubInvitations.jsx";
+import ClubDiscussion from "./ClubDiscussion.jsx";
 import {
   VisibilityBadge,
   ClubVisibilitySettings,
@@ -265,15 +268,55 @@ function ClubHeader({ club, isOwner, management }) {
 }
 
 function ClubOverview({ club, isOwner }) {
+  const [searchParams] = useSearchParams();
+
+  const activeSection =
+    searchParams.get("section") === "discussion"
+      ? "discussion"
+      : "overview";
+
   return (
     <>
       <ClubHeader club={club} isOwner={isOwner} />
 
-      <CurrentBook club={club} />
+      <nav
+        className="bc-workspace-nav"
+        aria-label="Book club navigation"
+      >
+        <Link
+          to={`/book-clubs/${club.id}`}
+          className="bc-workspace-tab"
+          aria-current={
+            activeSection === "overview" ? "page" : undefined
+          }
+        >
+          <BookOpen size={17} strokeWidth={1.7} />
+          Overview
+        </Link>
 
-      <p className="bc-club-founded">
-        Established {formatDate(club.createdAtUtc)}
-      </p>
+        <Link
+          to={`/book-clubs/${club.id}?section=discussion`}
+          className="bc-workspace-tab"
+          aria-current={
+            activeSection === "discussion" ? "page" : undefined
+          }
+        >
+          <MessageCircle size={17} strokeWidth={1.7} />
+          Discussion
+        </Link>
+      </nav>
+
+      {activeSection === "overview" ? (
+        <>
+          <CurrentBook club={club} />
+
+          <p className="bc-club-founded">
+            Established {formatDate(club.createdAtUtc)}
+          </p>
+        </>
+      ) : (
+        <ClubDiscussion clubId={club.id} />
+      )}
     </>
   );
 }
@@ -487,7 +530,11 @@ export default function BookClubDetailsPage({
           onVisibilitySaved={handleVisibilitySaved}
         />
       ) : (
-        <ClubOverview club={club} isOwner={isOwner} />
+        <ClubOverview
+          key={`${club.id}-${user.id}`}
+          club={club}
+          isOwner={isOwner}
+        />
       )}
     </div>
   );
