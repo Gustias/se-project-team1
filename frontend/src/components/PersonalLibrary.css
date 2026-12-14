@@ -134,8 +134,104 @@
   text-decoration: underline;
 }
 
-.bc-library-status {
+.bc-library-reading-info {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 24px;
   margin-top: 12px;
+}
+
+.bc-library-status {
+  flex-shrink: 0;
+}
+
+/* Reading progress */
+
+.bc-library-progress {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 180px;
+  max-width: 320px;
+}
+
+.bc-library-progress-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.bc-library-progress-header strong {
+  color: var(--bc-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bc-library-progress-track {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bc-primary-soft);
+}
+
+.bc-library-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bc-primary);
+  transition: width 250ms ease;
+}
+
+.bc-library-progress-pages {
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+}
+
+/* Book rating */
+
+.bc-library-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bc-library-rating-label {
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.bc-library-rating-stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.bc-library-rating-stars svg {
+  color: #c49a48;
+  fill: none;
+  flex-shrink: 0;
+}
+
+.bc-library-rating-stars svg.is-filled {
+  fill: #c49a48;
+}
+
+.bc-library-rating-value {
+  margin-left: 6px;
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.bc-library-rating-empty {
+  color: var(--bc-text-secondary);
+  font-size: 13px;
 }
 
 .bc-library-actions {
@@ -209,5 +305,22 @@
   .bc-library-actions > * {
     flex: 1;
     min-width: 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .bc-library-reading-info {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .bc-library-status {
+    width: 100%;
+  }
+
+  .bc-library-progress {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
   }
 }

@@ -267,11 +267,12 @@ export async function getReadingSummary(from, to){
   return handle(response);
 }
 
-export async function getRatingList(){
+export async function getRatingList(signal){
   const response = await fetch(
     `${BASE_URL}/api/book-ratings/list`,
     {
       credentials: "include",
+      signal,
     });
 
   return handle(response);

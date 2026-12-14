@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { client } from "../api/index.js";
 import { ReadingStatus } from "../constants/readingStatus.js";
-import { BookOpen, Trash2, Bookmark, CheckCircle } from "lucide-react";
+import { BookOpen, Trash2, Bookmark, CheckCircle, Star } from "lucide-react";
 import "./PersonalLibrary.css";
 import Button from "../components/ui/Button.jsx";
 import Select from "../components/ui/Select.jsx";
@@ -25,7 +25,15 @@ const readingStatusOptions = [
   },
 ];
 
-function LibraryRow({ item, updating, removing, onStatusChange, onRemove }) {
+function LibraryRow({
+  item,
+  rating,
+  ratingsError,
+  updating,
+  removing,
+  onStatusChange,
+  onRemove,
+}) {
   const [imgFailed, setImgFailed] = useState(false);
 
   const coverUrl = item.isbn13
@@ -41,6 +49,11 @@ function LibraryRow({ item, updating, removing, onStatusChange, onRemove }) {
     isbn13: item.isbn13,
     coverUrl,
   };
+
+  const progress = Math.min(100, Math.max(0, Math.round(item.progress ?? 0)));
+
+  const pagesRead = item.pagesRead ?? 0;
+  const totalPages = item.totalPages;
 
   return (
     <li className="bc-library-card">
@@ -72,14 +85,78 @@ function LibraryRow({ item, updating, removing, onStatusChange, onRemove }) {
 
         <p>{item.author || "Unknown author"}</p>
 
-        <div className="bc-library-status">
-          <Select
-            label="Reading status"
-            value={item.status}
-            options={readingStatusOptions}
-            disabled={updating || removing}
-            onChange={(status) => onStatusChange(item, status)}
-          />
+        <div className="bc-library-reading-info">
+          <div className="bc-library-status">
+            <Select
+              label="Reading status"
+              value={item.status}
+              options={readingStatusOptions}
+              disabled={updating || removing}
+              onChange={(status) => onStatusChange(item, status)}
+            />
+          </div>
+
+          {item.status === ReadingStatus.Reading && (
+            <div className="bc-library-progress">
+              <div className="bc-library-progress-header">
+                <span>Reading progress</span>
+                <strong>{progress}%</strong>
+              </div>
+
+              <div
+                className="bc-library-progress-track"
+                role="progressbar"
+                aria-label={`Reading progress for ${item.title}`}
+                aria-valuenow={progress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+              >
+                <div
+                  className="bc-library-progress-fill"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+
+              <span className="bc-library-progress-pages">
+                {totalPages > 0
+                  ? `${pagesRead} / ${totalPages} pages`
+                  : pagesRead > 0
+                    ? `${pagesRead} pages read`
+                    : "No pages recorded"}
+              </span>
+            </div>
+          )}
+
+          {item.status === ReadingStatus.Read && (
+            <div className="bc-library-rating">
+              <span className="bc-library-rating-label">Your rating</span>
+
+              {ratingsError ? (
+                <span className="bc-library-rating-empty">
+                  Rating unavailable
+                </span>
+              ) : rating != null ? (
+                <div
+                  className="bc-library-rating-stars"
+                  role="img"
+                  aria-label={`Rated ${rating} out of 5 stars`}
+                >
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Star
+                      key={star}
+                      size={20}
+                      className={star <= rating ? "is-filled" : ""}
+                      aria-hidden="true"
+                    />
+                  ))}
+
+                  <span className="bc-library-rating-value">{rating}/5</span>
+                </div>
+              ) : (
+                <span className="bc-library-rating-empty">Not rated yet</span>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -115,6 +192,9 @@ function PersonalLibrary() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const [ratings, setRatings] = useState([]);
+  const [ratingsError, setRatingsError] = useState(false);
+
   const [updatingId, setUpdatingId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
 
@@ -124,9 +204,15 @@ function PersonalLibrary() {
     async function loadLibrary() {
       setLoading(true);
       setError("");
+      setRatingsError(false);
 
       try {
         const currentUser = await client.getCurrentUser();
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
         setUser(currentUser);
 
         if (!currentUser) {
@@ -136,6 +222,16 @@ function PersonalLibrary() {
         const library = await client.getPersonalLibrary(controller.signal);
 
         setItems(library);
+
+        try {
+          const ratingList = await client.getRatingList(controller.signal);
+
+          setRatings(ratingList);
+        } catch (err) {
+          if (err.name !== "AbortError") {
+            setRatingsError(true);
+          }
+        }
       } catch (err) {
         if (err.name !== "AbortError") {
           setError(err.message || "Could not load your library.");
@@ -241,6 +337,10 @@ function PersonalLibrary() {
     );
   }
 
+  const ratingsByBookId = new Map(
+    ratings.map((entry) => [entry.bookId, entry.rating]),
+  );
+
   return (
     <div className="bc-theme bc-library-page">
       <header className="bc-library-header">
@@ -274,6 +374,8 @@ function PersonalLibrary() {
               <LibraryRow
                 key={item.id}
                 item={item}
+                rating={ratingsByBookId.get(item.bookId)}
+                ratingsError={ratingsError}
                 updating={updatingId === item.id}
                 removing={removingId === item.id}
                 onStatusChange={handleStatusChange}
