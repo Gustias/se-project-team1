@@ -2,10 +2,22 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { client } from "../api/index.js";
 import { ReadingStatus } from "../constants/readingStatus.js";
-import { BookOpen, Trash2, Bookmark, CheckCircle, Star } from "lucide-react";
+import {
+  BookOpen,
+  Trash2,
+  Bookmark,
+  CheckCircle,
+  Star,
+  LockKeyhole,
+  AlertCircle,
+  RefreshCw,
+  LogIn,
+} from "lucide-react";
 import "./PersonalLibrary.css";
 import Button from "../components/ui/Button.jsx";
 import Select from "../components/ui/Select.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import Skeleton from "../components/ui/Skeleton.jsx";
 
 const readingStatusOptions = [
   {
@@ -184,6 +196,39 @@ function LibraryRow({
   );
 }
 
+function LibrarySkeleton() {
+  return (
+    <div
+      className="bc-library-list"
+      role="status"
+      aria-label="Loading your library"
+    >
+      {[1, 2, 3].map((index) => (
+        <div className="bc-library-card" key={index}>
+          <div className="bc-library-skeleton-cover">
+            <Skeleton width="100%" height="100%" />
+          </div>
+
+          <div className="bc-library-info bc-library-skeleton-info">
+            <Skeleton width="55%" height={20} />
+            <Skeleton width="30%" height={14} />
+
+            <div className="bc-library-skeleton-controls">
+              <Skeleton width={210} height={36} />
+              <Skeleton width={180} height={36} />
+            </div>
+          </div>
+
+          <div className="bc-library-actions">
+            <Skeleton height={36} />
+            <Skeleton height={36} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function PersonalLibrary() {
   const location = useLocation();
 
@@ -191,6 +236,8 @@ function PersonalLibrary() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [ratings, setRatings] = useState([]);
   const [ratingsError, setRatingsError] = useState(false);
@@ -206,6 +253,7 @@ function PersonalLibrary() {
     async function loadLibrary() {
       setLoading(true);
       setError("");
+      setActionError("");
       setRatingsError(false);
 
       try {
@@ -248,13 +296,13 @@ function PersonalLibrary() {
     loadLibrary();
 
     return () => controller.abort();
-  }, []);
+  }, [reloadKey]);
 
   async function handleStatusChange(item, newStatus) {
     const previousStatus = item.status;
 
     setUpdatingId(item.id);
-    setError("");
+    setActionError("");
 
     setItems((currentItems) =>
       currentItems.map((currentItem) =>
@@ -287,7 +335,7 @@ function PersonalLibrary() {
         ),
       );
 
-      setError(err.message || "Could not update reading status.");
+      setActionError(err.message || "Could not update reading status.");
     } finally {
       setUpdatingId(null);
     }
@@ -303,7 +351,7 @@ function PersonalLibrary() {
     }
 
     setRemovingId(item.id);
-    setError("");
+    setActionError("");
 
     try {
       await client.deleteReadingProgress(item.id);
@@ -312,31 +360,10 @@ function PersonalLibrary() {
         currentItems.filter((currentItem) => currentItem.id !== item.id),
       );
     } catch (err) {
-      setError(err.message || "Could not remove book from library.");
+      setActionError(err.message || "Could not remove book from library.");
     } finally {
       setRemovingId(null);
     }
-  }
-
-  if (loading) {
-    return (
-      <div className="book-section">
-        <p>Loading library...</p>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="book-section">
-        <p>
-          <Link to="/login" state={{ from: location.pathname }}>
-            Log in
-          </Link>{" "}
-          to view your personal library.
-        </p>
-      </div>
-    );
   }
 
   const ratingsByBookId = new Map(
@@ -387,72 +414,130 @@ function PersonalLibrary() {
         </Link>
       </header>
 
-      {error && <p className="error">{error}</p>}
-
-      {!error && items.length === 0 && (
-        <p>
-          Your library is empty. <Link to="/">Find a book</Link> to get started.
-        </p>
-      )}
-
-      {!error && items.length > 0 && (
-        <>
-          <div
-            className="bc-library-filters"
-            role="group"
-            aria-label="Filter books by reading status"
-          >
-            {filters.map((filter) => (
-              <button
-                key={filter.value}
-                type="button"
-                className={`bc-library-filter ${
-                  activeFilter === filter.value ? "is-active" : ""
-                }`}
-                aria-pressed={activeFilter === filter.value}
-                onClick={() => setActiveFilter(filter.value)}
-              >
-                <span>{filter.label}</span>
-
-                <span className="bc-library-filter-count">{filter.count}</span>
-              </button>
-            ))}
-          </div>
-
-          <p className="bc-library-results-count" aria-live="polite">
-            Showing {filteredItems.length}{" "}
-            {filteredItems.length === 1 ? "book" : "books"}
-          </p>
-
-          {filteredItems.length === 0 ? (
-            <div className="bc-library-filter-empty">
-              <BookOpen size={28} aria-hidden="true" />
-              <h3>No books in this category</h3>
-              <p>Try selecting a different reading status.</p>
-
+      {loading ? (
+        <LibrarySkeleton />
+      ) : error ? (
+        <div className="bc-library-state bc-library-state--error">
+          <EmptyState
+            icon={AlertCircle}
+            title="Could not load your library"
+            description={error}
+            action={
               <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => setActiveFilter("all")}
+                icon={RefreshCw}
+                onClick={() => setReloadKey((key) => key + 1)}
               >
-                Show all books
+                Try again
               </Button>
+            }
+          />
+        </div>
+      ) : !user ? (
+        <div className="bc-library-state">
+          <EmptyState
+            icon={LockKeyhole}
+            title="Your reading journey starts here"
+            description="Log in to manage your books, track your reading progress and rate your favourite reads."
+            action={
+              <Link
+                to="/login"
+                state={{ from: location.pathname }}
+                className="bc-library-find-books"
+              >
+                <LogIn size={18} aria-hidden="true" />
+                Log in
+              </Link>
+            }
+          />
+        </div>
+      ) : (
+        <>
+          {actionError && (
+            <div className="bc-library-action-error" role="alert">
+              <AlertCircle size={20} aria-hidden="true" />
+              <span>{actionError}</span>
+            </div>
+          )}
+
+          {items.length === 0 ? (
+            <div className="bc-library-state">
+              <EmptyState
+                icon={BookOpen}
+                title="Your library is empty"
+                description="Discover new books and add them to your personal library."
+                action={
+                  <Link to="/" className="bc-library-find-books">
+                    <BookOpen size={18} aria-hidden="true" />
+                    Explore books
+                  </Link>
+                }
+              />
             </div>
           ) : (
-            <ul className="bc-library-list">
-              {filteredItems.map((item) => (
-                <LibraryRow
-                  key={item.id}
-                  item={item}
-                  rating={ratingsByBookId.get(item.bookId)}
-                  ratingsError={ratingsError}
-                  updating={updatingId === item.id}
-                  removing={removingId === item.id}
-                  onStatusChange={handleStatusChange}
-                  onRemove={handleRemove}
-                />
-              ))}
-            </ul>
+            <>
+              <div
+                className="bc-library-filters"
+                role="group"
+                aria-label="Filter books by reading status"
+              >
+                {filters.map((filter) => (
+                  <button
+                    key={filter.value}
+                    type="button"
+                    className={`bc-library-filter ${
+                      activeFilter === filter.value ? "is-active" : ""
+                    }`}
+                    aria-pressed={activeFilter === filter.value}
+                    onClick={() => setActiveFilter(filter.value)}
+                  >
+                    <span>{filter.label}</span>
+
+                    <span className="bc-library-filter-count">
+                      {filter.count}
+                    </span>
+                  </button>
+                ))}
+              </div>
+
+              <p className="bc-library-results-count" aria-live="polite">
+                Showing {filteredItems.length}{" "}
+                {filteredItems.length === 1 ? "book" : "books"}
+              </p>
+
+              {filteredItems.length === 0 ? (
+                <div className="bc-library-state">
+                  <EmptyState
+                    icon={BookOpen}
+                    title="No books in this category"
+                    description="Try selecting a different reading status."
+                    action={
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setActiveFilter("all")}
+                      >
+                        Show all books
+                      </Button>
+                    }
+                  />
+                </div>
+              ) : (
+                <ul className="bc-library-list">
+                  {filteredItems.map((item) => (
+                    <LibraryRow
+                      key={item.id}
+                      item={item}
+                      rating={ratingsByBookId.get(item.bookId)}
+                      ratingsError={ratingsError}
+                      updating={updatingId === item.id}
+                      removing={removingId === item.id}
+                      onStatusChange={handleStatusChange}
+                      onRemove={handleRemove}
+                    />
+                  ))}
+                </ul>
+              )}
+            </>
           )}
         </>
       )}
