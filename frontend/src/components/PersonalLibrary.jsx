@@ -2,9 +2,28 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { client } from "../api/index.js";
 import { ReadingStatus } from "../constants/readingStatus.js";
-import { BookOpen, Trash2 } from "lucide-react";
+import { BookOpen, Trash2, Bookmark, CheckCircle } from "lucide-react";
 import "./PersonalLibrary.css";
 import Button from "../components/ui/Button.jsx";
+import Select from "../components/ui/Select.jsx";
+
+const readingStatusOptions = [
+  {
+    value: ReadingStatus.WantToRead,
+    label: "Want to read",
+    icon: Bookmark,
+  },
+  {
+    value: ReadingStatus.Reading,
+    label: "Currently reading",
+    icon: BookOpen,
+  },
+  {
+    value: ReadingStatus.Read,
+    label: "Read",
+    icon: CheckCircle,
+  },
+];
 
 function LibraryRow({ item, updating, removing, onStatusChange, onRemove }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -53,22 +72,15 @@ function LibraryRow({ item, updating, removing, onStatusChange, onRemove }) {
 
         <p>{item.author || "Unknown author"}</p>
 
-        <label className="bc-library-status">
-          Reading status
-          <select
+        <div className="bc-library-status">
+          <Select
+            label="Reading status"
             value={item.status}
+            options={readingStatusOptions}
             disabled={updating || removing}
-            onChange={(event) =>
-              onStatusChange(item, Number(event.target.value))
-            }
-          >
-            <option value={ReadingStatus.WantToRead}>Want to read</option>
-
-            <option value={ReadingStatus.Reading}>Currently reading</option>
-
-            <option value={ReadingStatus.Read}>Read</option>
-          </select>
-        </label>
+            onChange={(status) => onStatusChange(item, status)}
+          />
+        </div>
       </div>
 
       <div className="bc-library-actions">

@@ -135,38 +135,7 @@
 }
 
 .bc-library-status {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
   margin-top: 12px;
-  color: var(--bc-text-secondary);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.bc-library-status select {
-  min-height: 34px;
-  max-width: 100%;
-  padding: 6px 12px;
-  border: 1px solid var(--bc-primary-border);
-  border-radius: var(--bc-radius-md);
-  background: var(--bc-primary-soft);
-  color: var(--bc-primary);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color var(--bc-transition);
-}
-
-.bc-library-status select:hover:not(:disabled) {
-  border-color: var(--bc-primary-border-active);
-}
-
-.bc-library-status select:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .bc-library-actions {
