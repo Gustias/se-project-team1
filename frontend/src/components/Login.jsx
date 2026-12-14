@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { login, getCurrentUser } from "../api/client.js";
 import Button from "./ui/Button.jsx";
+import { invitationPath } from "../pages/book-clubs/invitationLink.js";
 
 function Login({ onLogin }) {
   const [email, setEmail] = useState("");
@@ -10,6 +11,7 @@ function Login({ onLogin }) {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -25,8 +27,16 @@ function Login({ onLogin }) {
       }
 
       onLogin(user);
-      navigate("/");
-      
+      const destination = invitationPath(
+        location.state?.invitationToken
+      );
+
+      if (destination) {
+        navigate(destination, { replace: true });
+      } else {
+        navigate("/");
+      }
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -88,7 +98,7 @@ function Login({ onLogin }) {
 
       <p className="bc-auth-footer">
         Don't have an account?{" "}
-        <Link to="/register">Sign up</Link>
+        <Link to="/register" state={{ invitationToken: location.state?.invitationToken }}>Sign up</Link>
       </p>
     </form>
   </div>

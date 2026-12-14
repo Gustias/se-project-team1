@@ -1,4 +1,4 @@
-
+﻿
 using System.Linq.Expressions;
 using BookClub.Api.Data;
 using BookClub.Api.DTOs;
@@ -32,6 +32,7 @@ public class BookClubService
             BookAuthor = club.Book.Author,
             BookExternalId = club.Book.ExternalId,
             BookIsbn13 = club.Book.Isbn13,
+            IsPublic = club.IsPublic,
             BookIsbn10 = club.Book.Isbn10
         };
 
@@ -67,7 +68,8 @@ public class BookClubService
             Name = name,
             BookId = book.Id,
             CreatedByUserId = userId,
-            CreatedAtUtc = now
+            CreatedAtUtc = now,
+            IsPublic = request.IsPublic
         };
 
         club.Memberships.Add(new ClubMembership
@@ -93,6 +95,7 @@ public class BookClubService
             BookAuthor = book.Author,
             BookExternalId = book.ExternalId,
             BookIsbn13 = book.Isbn13,
+            IsPublic = club.IsPublic,
             BookIsbn10 = book.Isbn10
         };
     }
@@ -132,7 +135,7 @@ public class BookClubService
     {
         var query = _dbContext.BookClubs
             .AsNoTracking()
-            .AsQueryable();
+            .Where(club => club.IsPublic);
 
         var search = request.Search?.Trim();
 
@@ -177,6 +180,7 @@ public class BookClubService
                 CreatedByUserId = club.CreatedByUserId,
                 CreatedAtUtc = club.CreatedAtUtc,
                 MemberCount = club.Memberships.Count,
+                IsPublic = club.IsPublic,
                 IsMember = club.Memberships.Any(
                     membership => membership.UserId == userId)
             })
@@ -195,9 +199,24 @@ public class BookClubService
         int userId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _dbContext.Database.IsNpgsql()
+            ? await _dbContext.Database.BeginTransactionAsync(
+                cancellationToken)
+            : null;
+
+        if (transaction is not null &&
+            !await BookClubWriteLock.AcquireAsync(
+                _dbContext, id, cancellationToken))
+        {
+            return null;
+        }
+
         var exists = await _dbContext.BookClubs
             .AnyAsync(
-                club => club.Id == id,
+                club => club.Id == id &&
+                    (club.IsPublic ||
+                    club.Memberships.Any(
+                        membership => membership.UserId == userId)),
                 cancellationToken);
 
         if (!exists)
@@ -240,20 +259,43 @@ public class BookClubService
             }
         }
 
-        return await GetAsync(
+        var result = await GetAsync(
             id,
             userId,
             cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return result;
     }
+
     public async Task<bool> LeaveAsync(
         int id,
         int userId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _dbContext.Database.IsNpgsql()
+            ? await _dbContext.Database.BeginTransactionAsync(
+                cancellationToken)
+            : null;
+
+        if (transaction is not null &&
+            !await BookClubWriteLock.AcquireAsync(
+                _dbContext, id, cancellationToken))
+        {
+            return false;
+        }
+
         var club = await _dbContext.BookClubs
             .Include(club => club.Memberships)
             .FirstOrDefaultAsync(
-                club => club.Id == id,
+                club => club.Id == id &&
+                    (club.IsPublic ||
+                    club.Memberships.Any(
+                        membership => membership.UserId == userId)),
                 cancellationToken);
 
         if (club is null)
@@ -272,12 +314,78 @@ public class BookClubService
 
         if (membership is null)
         {
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
             return true;
         }
 
         _dbContext.Remove(membership);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
+        return true;
+    }
+
+    public async Task<bool> UpdateVisibilityAsync(
+        int id,
+        int userId,
+        bool isPublic,
+        CancellationToken cancellationToken = default)
+    {
+        await using var transaction =
+            await _dbContext.Database.BeginTransactionAsync(
+                cancellationToken);
+
+        var clubs = await _dbContext.BookClubs
+            .FromSqlInterpolated($"""
+                SELECT *
+                FROM "BookClubs"
+                WHERE "Id" = {id}
+                    AND "CreatedByUserId" = {userId}
+                FOR NO KEY UPDATE
+                """)
+            .ToListAsync(cancellationToken);
+
+        var club = clubs.SingleOrDefault();
+
+        if (club is null)
+        {
+            return false;
+        }
+
+        if (club.IsPublic == isPublic)
+        {
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+
+        club.IsPublic = isPublic;
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        var now = DateTime.UtcNow;
+
+        await _dbContext.BookClubInvitations
+            .Where(invitation =>
+                invitation.BookClubId == id &&
+                invitation.RedeemedAtUtc == null &&
+                invitation.RevokedAtUtc == null &&
+                invitation.ExpiresAtUtc > now)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    invitation => invitation.RevokedAtUtc,
+                    (DateTime?)now),
+                cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         return true;
     }

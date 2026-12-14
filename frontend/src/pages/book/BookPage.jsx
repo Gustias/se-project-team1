@@ -108,9 +108,9 @@ function BookPage() {
 
       <nav className="bc-book-tabs" aria-label="Book sections">
         {TABS.map((tab) => (
-          <NavLink 
-            key={tab.label} 
-            to={tab.to} 
+          <NavLink
+            key={tab.label}
+            to={tab.to}
             end={tab.end}
             state={location.state}
           >

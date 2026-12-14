@@ -1,5 +1,4 @@
-
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import {
   X,
   Search,
@@ -11,6 +10,7 @@ import {
 import { client } from "../../api/index.js";
 import { createBookClub } from "../../api/bookClubs.js";
 import Button from "../../components/ui/Button.jsx";
+import { VisibilityPicker } from "./ClubVisibility.jsx";
 
 import "./CreateBookClubModal.css";
 
@@ -41,6 +41,7 @@ export default function CreateBookClubModal({
   const savingRef = useRef(false);
 
   const [name, setName] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
   const [query, setQuery] = useState("");
   const [books, setBooks] = useState([]);
   const [selectedBook, setSelectedBook] = useState(null);
@@ -151,6 +152,7 @@ export default function CreateBookClubModal({
       club = await createBookClub({
         name: trimmedName,
         bookId: savedBook.id,
+        isPublic,
       });
     } catch (err) {
       setSubmitError(
@@ -228,6 +230,12 @@ export default function CreateBookClubModal({
               <span>{name.length}/120</span>
             </div>
           </div>
+
+          <VisibilityPicker
+            value={isPublic}
+            onChange={setIsPublic}
+            disabled={saving}
+          />
 
           <div className="bc-form-field">
             <label htmlFor="bc-book-search">

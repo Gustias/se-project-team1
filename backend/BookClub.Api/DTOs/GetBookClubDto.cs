@@ -1,4 +1,4 @@
-
+﻿
 namespace BookClub.Api.DTOs;
 
 public class GetBookClubDto
@@ -14,4 +14,5 @@ public class GetBookClubDto
     public string? BookExternalId { get; set; }
     public string? BookIsbn13 { get; set; }
     public string? BookIsbn10 { get; set; }
+    public bool IsPublic { get; set; }
 }

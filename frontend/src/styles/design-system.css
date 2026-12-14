@@ -7,10 +7,24 @@
   --bc-primary: #29483f;
   --bc-primary-hover: #203b33;
   --bc-primary-soft: #e8eee9;
+  --bc-primary-border: #d3ded5;
+  --bc-primary-border-active: #9db19e;
+
+  --bc-danger: #a12622;
+  --bc-danger-hover: #86201d;
+  --bc-danger-soft: #faf0ef;
+  --bc-danger-border: #ead4d1;
+
+  --bc-warning: #806442;
+  --bc-warning-soft: #f4ede2;
+  --bc-warning-border: #e6d9c6;
 
   --bc-text: #242824;
   --bc-text-secondary: #70766f;
   --bc-border: #dedfd9;
+
+  --bc-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bc-font-display: Georgia, serif;
 
   --bc-radius-sm: 6px;
   --bc-radius-md: 8px;
@@ -22,11 +36,6 @@
   --bc-shadow-lg: 0 8px 24px #00000012;
 
   --bc-transition: 150ms ease;
-
-  --bc-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --bc-font-display: var(--bc-font);
-
-  --bc-danger: #b94a48;
 
   color: var(--bc-text);
   font-family: var(--bc-font);
@@ -43,7 +52,7 @@
 .bc-theme input,
 .bc-theme select,
 .bc-theme textarea {
-  font: inherit;
+  font-family: inherit;
 }
 
 .bc-theme button {

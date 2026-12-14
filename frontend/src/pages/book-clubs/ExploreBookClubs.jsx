@@ -31,11 +31,9 @@ function ExploreSkeleton() {
     >
       {[1, 2, 3].map((id) => (
         <div className="bc-club-card" key={id}>
-          <Skeleton
-            width="100%"
-            height={190}
-            radius={0}
-          />
+          <div className="bc-card-artwork bc-card-artwork--loading">
+            <Skeleton width="100%" height="100%" radius={0} />
+          </div>
 
           <div className="bc-card-content bc-card-skeleton">
             <Skeleton width="70%" height={20} />

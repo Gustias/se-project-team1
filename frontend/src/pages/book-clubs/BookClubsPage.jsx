@@ -10,8 +10,6 @@ import {
   AlertCircle,
   Plus,
   Check,
-  Compass,
-  ArrowRight,
 } from "lucide-react";
 
 import { getMyBookClubs } from "../../api/bookClubs.js";
@@ -33,11 +31,9 @@ function ClubListSkeleton() {
     >
       {[1, 2, 3].map((id) => (
         <div className="bc-club-card" key={id}>
-          <Skeleton
-            width="100%"
-            height={190}
-            radius={0}
-          />
+          <div className="bc-card-artwork bc-card-artwork--loading">
+            <Skeleton width="100%" height="100%" radius={0} />
+          </div>
 
           <div className="bc-card-content bc-card-skeleton">
             <Skeleton width="70%" height={20} />
@@ -154,14 +150,10 @@ export default function BookClubsPage({
     <div className="bc-theme bc-dashboard">
       <header className="bc-page-header">
         <div>
-          <span className="bc-page-eyebrow">
-            Your community
-          </span>
-
           <h1>Book clubs</h1>
 
           <p>
-            Find your people. Share your next great read.
+            Find your next reading community.
           </p>
         </div>
 
@@ -262,18 +254,12 @@ export default function BookClubsPage({
             />
           ) : (
             <>
-              <div className="bc-section-heading">
-                <h2>Your clubs</h2>
-
-                {!loading && !error && (
-                  <span>
-                    {filteredClubs.length}{" "}
-                    {filteredClubs.length === 1
-                      ? "club"
-                      : "clubs"}
-                  </span>
-                )}
-              </div>
+              {!loading && !error && query.trim() && (
+                <p className="bc-result-count bc-search-results">
+                  {filteredClubs.length}{" "}
+                  {filteredClubs.length === 1 ? "club" : "clubs"} found
+                </p>
+              )}
 
               {loading ? (
                 <ClubListSkeleton />
@@ -306,12 +292,21 @@ export default function BookClubsPage({
                     community to join.
                   </p>
 
-                  <Button
-                    icon={Plus}
-                    onClick={() => setShowCreateModal(true)}
-                  >
-                    Create your first club
-                  </Button>
+                  <div className="bc-empty-actions">
+                    <Button
+                      icon={Plus}
+                      onClick={() => setShowCreateModal(true)}
+                    >
+                      Create your first club
+                    </Button>
+
+                    <Button
+                      variant="secondary"
+                      onClick={() => setActiveTab("explore")}
+                    >
+                      Explore clubs
+                    </Button>
+                  </div>
                 </div>
               ) : filteredClubs.length === 0 ? (
                 <div className="bc-empty">
@@ -337,33 +332,6 @@ export default function BookClubsPage({
                     />
                   ))}
                 </div>
-              )}
-
-              {!loading && !error && (
-                <button
-                  type="button"
-                  className="bc-discover-banner"
-                  onClick={() => setActiveTab("explore")}
-                >
-                  <span className="bc-discover-icon">
-                    <Compass size={23} strokeWidth={1.6} />
-                  </span>
-
-                  <span className="bc-discover-content">
-                    <strong>
-                      Discover something new
-                    </strong>
-
-                    <span>
-                      Find more communities in Explore.
-                    </span>
-                  </span>
-
-                  <ArrowRight
-                    size={19}
-                    className="bc-discover-arrow"
-                  />
-                </button>
               )}
             </>
           )}

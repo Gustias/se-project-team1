@@ -74,6 +74,9 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .IsRequired()
                 .HasMaxLength(120);
 
+            entity.Property(c => c.IsPublic)
+                .HasDefaultValue(true);
+
             entity.HasOne(c => c.Book)
                 .WithMany(b => b.BookClubs)
                 .HasForeignKey(c => c.BookId)
@@ -105,6 +108,24 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .HasForeignKey(m => m.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        // Book club invitations
+        modelBuilder.Entity<BookClubInvitation>(entity =>
+        {
+            entity.Property(i => i.TokenHash)
+                .IsRequired()
+                .HasMaxLength(64);
+
+            entity.HasIndex(i => i.TokenHash)
+                .IsUnique();
+
+            entity.HasIndex(i => i.BookClubId);
+
+            entity.HasOne(i => i.BookClub)
+                .WithMany()
+                .HasForeignKey(i => i.BookClubId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
     public DbSet<Book> Books => Set<Book>();
@@ -113,4 +134,5 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     public DbSet<BookRatingEntry> BookRatingEntries => Set<BookRatingEntry>();
     public DbSet<BookClubEntity> BookClubs => Set<BookClubEntity>();
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
+    public DbSet<BookClubInvitation> BookClubInvitations => Set<BookClubInvitation>();
 }

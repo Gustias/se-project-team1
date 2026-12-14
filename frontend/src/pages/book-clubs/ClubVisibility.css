@@ -1,0 +1,173 @@
+.bc-visibility-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.bc-visibility-picker legend {
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--bc-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bc-visibility-option {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface);
+  color: var(--bc-text-secondary);
+  cursor: pointer;
+  transition:
+    background var(--bc-transition),
+    border-color var(--bc-transition);
+}
+
+.bc-visibility-option:hover {
+  background: var(--bc-surface-muted);
+}
+
+.bc-visibility-option.bc-visibility-selected {
+  border-color: var(--bc-primary-border-active);
+  background: var(--bc-primary-soft);
+  color: var(--bc-primary);
+}
+
+.bc-visibility-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bc-visibility-copy strong {
+  color: var(--bc-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bc-visibility-copy small {
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bc-visibility-option input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--bc-primary);
+  cursor: pointer;
+}
+
+.bc-visibility-option:focus-within {
+  outline: 2px solid var(--bc-primary);
+  outline-offset: 2px;
+}
+
+.bc-visibility-picker:disabled {
+  opacity: 0.65;
+}
+
+.bc-visibility-picker:disabled .bc-visibility-option {
+  cursor: default;
+}
+
+.bc-visibility-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--bc-radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.bc-visibility-public {
+  color: var(--bc-primary);
+  background: var(--bc-primary-soft);
+  border-color: var(--bc-primary-border);
+}
+
+.bc-visibility-private {
+  color: var(--bc-warning);
+  background: var(--bc-warning-soft);
+  border-color: var(--bc-warning-border);
+}
+
+.bc-visibility-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  margin: 0;
+}
+
+.bc-visibility-settings .bc-visibility-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.bc-visibility-settings .bc-visibility-option {
+  align-items: start;
+  padding: 18px;
+  gap: 12px;
+}
+
+.bc-visibility-settings .bc-visibility-option input {
+  margin-top: 3px;
+}
+
+.bc-visibility-settings > .bc-button {
+  align-self: flex-start;
+}
+
+.bc-visibility-notice {
+  margin: 0;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.bc-visibility-error,
+.bc-visibility-success {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.bc-visibility-error {
+  color: var(--bc-danger);
+}
+
+.bc-visibility-success {
+  color: var(--bc-primary);
+}
+
+@media (max-width: 720px) {
+  .bc-visibility-settings .bc-visibility-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .bc-visibility-option {
+    gap: 9px;
+    padding: 12px;
+  }
+}

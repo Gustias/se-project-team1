@@ -1,15 +1,16 @@
-
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
   Users,
   Check,
+  UserPlus,
 } from "lucide-react";
 
-import BookCover from "./BookCover.jsx";
-import "./ClubCard.css";
 import Button from "../../components/ui/Button.jsx";
-import { UserPlus } from "lucide-react";
+import BookCover from "./BookCover.jsx";
+import { VisibilityBadge } from "./ClubVisibility.jsx";
+
+import "./ClubCard.css";
 
 const coverThemes = [
   "sand",
@@ -39,13 +40,6 @@ export default function ClubCard({
           club={club}
           className="bc-card-cover"
         />
-
-        {discovery && isMember && (
-          <span className="bc-card-membership">
-            <Check size={12} />
-            Member
-          </span>
-        )}
       </div>
 
       <div className="bc-card-content">
@@ -58,6 +52,17 @@ export default function ClubCard({
               className="bc-card-arrow"
               aria-hidden="true"
             />
+          )}
+        </div>
+
+        <div className="bc-card-meta">
+          <VisibilityBadge isPublic={club.isPublic} />
+
+          {discovery && isMember && (
+            <span className="bc-card-membership">
+              <Check size={13} />
+              Member
+            </span>
           )}
         </div>
 
@@ -85,11 +90,7 @@ export default function ClubCard({
             {club.memberCount === 1 ? "member" : "members"}
           </span>
 
-          {isMember ? (
-            <span className="bc-card-action">
-              Open club
-            </span>
-          ) : (
+          {!isMember && (
             <Button
               size="sm"
               icon={UserPlus}

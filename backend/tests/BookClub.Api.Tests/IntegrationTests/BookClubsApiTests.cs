@@ -9,10 +9,21 @@ public class BookClubsApiTests : IClassFixture<ApiFactory>
     private const string Url = "/api/book-clubs";
     private readonly ApiFactory _factory;
     public BookClubsApiTests(ApiFactory factory) => _factory = factory;
-
-    private record Club(int Id, string Name, int BookId, string BookTitle, int CreatedByUserId, int MemberCount, bool IsMember);
+    private record Club(
+        int Id,
+        string Name,
+        int BookId,
+        string BookTitle,
+        int CreatedByUserId,
+        int MemberCount,
+        bool IsMember,
+        bool IsPublic);
     private record Page(List<Club> Items, int TotalCount, int TotalPages, bool HasNextPage, bool HasPreviousPage);
-
+    private record Invitation(
+        int Id,
+        string Token,
+        DateTime ExpiresAtUtc);
+    private record AcceptedInvitation(int ClubId);
     private async Task<(ApiTestClient Owner, int OwnerId, Club Club)> CreateAsync(string? name = null)
     {
         var owner = new ApiTestClient(_factory);
@@ -162,5 +173,569 @@ public class BookClubsApiTests : IClassFixture<ApiFactory>
         {
             foreach (var response in responses) response.Dispose();
         }
+    }
+
+    [Fact]
+    public async Task PrivateClub_IsHiddenAndRejectsUnauthorizedMembership()
+    {
+        var owner = new ApiTestClient(_factory);
+        await owner.RegisterAndLoginAsync();
+
+        var bookId = await owner.CreateBookAsync();
+        var name = $"Private {Guid.NewGuid():N}";
+
+        using var created = await owner.PostAsync(Url, new
+        {
+            name,
+            bookId,
+            isPublic = false
+        });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var club = await created.Content.ReadFromJsonAsync<Club>();
+
+        Assert.NotNull(club);
+        Assert.False(club.IsPublic);
+
+        var outsider = new ApiTestClient(_factory);
+        await outsider.RegisterAndLoginAsync();
+
+        var discovery = await outsider.Http.GetFromJsonAsync<Page>(
+            $"{Url}/discover?search={Uri.EscapeDataString(name)}");
+
+        Assert.NotNull(discovery);
+        Assert.Empty(discovery.Items);
+        Assert.Equal(0, discovery.TotalCount);
+
+        using var get = await outsider.Http.GetAsync(
+            $"{Url}/{club.Id}");
+
+        using var join = await outsider.PostAsync(
+            $"{Url}/{club.Id}/join");
+
+        using var leave = await outsider.DeleteAsync(
+            $"{Url}/{club.Id}/leave");
+
+        Assert.Equal(HttpStatusCode.NotFound, get.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, join.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, leave.StatusCode);
+
+        var fetched = await owner.Http.GetFromJsonAsync<Club>(
+            $"{Url}/{club.Id}");
+
+        Assert.NotNull(fetched);
+        Assert.False(fetched.IsPublic);
+        Assert.Equal(1, fetched.MemberCount);
+
+        var mine = await owner.Http.GetFromJsonAsync<List<Club>>(
+            $"{Url}/mine");
+
+        Assert.Equal(club.Id, Assert.Single(mine!).Id);
+    }
+
+    [Fact]
+    public async Task Create_WithoutVisibility_DefaultsToPublic()
+    {
+        var (owner, _, club) = await CreateAsync();
+
+        Assert.True(club.IsPublic);
+
+        var fetched = await owner.Http.GetFromJsonAsync<Club>(
+            $"{Url}/{club.Id}");
+
+        Assert.NotNull(fetched);
+        Assert.True(fetched.IsPublic);
+    }
+
+    private async Task<(ApiTestClient Owner, Club Club)>
+        CreatePrivateClubAsync()
+    {
+        var owner = new ApiTestClient(_factory);
+        await owner.RegisterAndLoginAsync();
+
+        var bookId = await owner.CreateBookAsync();
+
+        using var response = await owner.PostAsync(Url, new
+        {
+            name = $"Private {Guid.NewGuid():N}",
+            bookId,
+            isPublic = false
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var club = await response.Content.ReadFromJsonAsync<Club>();
+
+        Assert.NotNull(club);
+        Assert.False(club.IsPublic);
+
+        return (owner, club);
+    }
+
+    private record InvitationPreview(string Name, string BookTitle, string? BookAuthor);
+
+    [Fact]
+    public async Task Invitation_Preview_ReturnsBasicDetailsWithoutRedeeming()
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+        using var created = await owner.PostAsync($"{Url}/{club.Id}/invitations");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var invitation = await created.Content.ReadFromJsonAsync<Invitation>();
+        Assert.NotNull(invitation);
+
+        var anonymous = new ApiTestClient(_factory);
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            using var response = await anonymous.PostAsync(
+                $"{Url}/invitations/preview", new { token = invitation.Token });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore == true);
+            var preview = await response.Content.ReadFromJsonAsync<InvitationPreview>();
+            Assert.NotNull(preview);
+            Assert.Equal(club.Name, preview.Name);
+            Assert.Equal(club.BookTitle, preview.BookTitle);
+            Assert.Equal("Frank Herbert", preview.BookAuthor);
+        }
+
+        await anonymous.RegisterAndLoginAsync();
+        using var hidden = await anonymous.Http.GetAsync($"{Url}/{club.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+        using var accepted = await anonymous.PostAsync(
+            $"{Url}/invitations/accept", new { token = invitation.Token });
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+
+        using var used = await anonymous.PostAsync(
+            $"{Url}/invitations/preview", new { token = invitation.Token });
+        Assert.Equal(HttpStatusCode.NotFound, used.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("revoked")]
+    [InlineData("public")]
+    [InlineData("expired")]
+    [InlineData("unknown")]
+    public async Task Invitation_Preview_UnavailableTokenReturnsNoClubDetails(string state)
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+        using var created = await owner.PostAsync($"{Url}/{club.Id}/invitations");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var invitation = await created.Content.ReadFromJsonAsync<Invitation>();
+        Assert.NotNull(invitation);
+        var token = invitation.Token;
+
+        if (state == "revoked")
+        {
+            using var revoked = await owner.DeleteAsync($"{Url}/{club.Id}/invitations/{invitation.Id}");
+            Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
+        }
+        else if (state == "public")
+        {
+            using var updated = await owner.PutAsync($"{Url}/{club.Id}/visibility", new { isPublic = true });
+            Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);
+        }
+        else if (state == "expired")
+        {
+            using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(_factory.Services);
+            var db = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::BookClub.Api.Data.AppDbContext>(scope.ServiceProvider);
+            var stored = await db.BookClubInvitations.FindAsync(invitation.Id);
+            Assert.NotNull(stored);
+            stored.CreatedAtUtc = DateTime.UtcNow.AddDays(-8);
+            stored.ExpiresAtUtc = DateTime.UtcNow.AddDays(-1);
+            await db.SaveChangesAsync();
+        }
+        else
+        {
+            token = new string('A', 64);
+        }
+
+        var anonymous = new ApiTestClient(_factory);
+        using var response = await anonymous.PostAsync(
+            $"{Url}/invitations/preview", new { token });
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("This invitation is no longer valid.", body);
+        Assert.DoesNotContain(club.Name, body);
+    }
+
+    [Fact]
+    public async Task Invitation_Accept_CreatesMembership()
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+
+        using var created = await owner.PostAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var invitation = await created.Content
+            .ReadFromJsonAsync<Invitation>();
+
+        Assert.NotNull(invitation);
+        Assert.Equal(64, invitation.Token.Length);
+        Assert.True(invitation.ExpiresAtUtc > DateTime.UtcNow);
+
+        var member = new ApiTestClient(_factory);
+        await member.RegisterAndLoginAsync();
+
+        using var accepted = await member.PostAsync(
+            $"{Url}/invitations/accept",
+            new { token = invitation.Token });
+
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+
+        var result = await accepted.Content
+            .ReadFromJsonAsync<AcceptedInvitation>();
+
+        Assert.NotNull(result);
+        Assert.Equal(club.Id, result.ClubId);
+
+        var fetched = await member.Http.GetFromJsonAsync<Club>(
+            $"{Url}/{club.Id}");
+
+        Assert.NotNull(fetched);
+        Assert.Equal(2, fetched.MemberCount);
+        Assert.False(fetched.IsPublic);
+
+        var mine = await member.Http.GetFromJsonAsync<List<Club>>(
+            $"{Url}/mine");
+
+        Assert.Equal(club.Id, Assert.Single(mine!).Id);
+    }
+
+    [Fact]
+    public async Task Invitation_NonOwnerCannotManageInvitations()
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+
+        using var created = await owner.PostAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var invitation = await created.Content
+            .ReadFromJsonAsync<Invitation>();
+
+        Assert.NotNull(invitation);
+
+        var outsider = new ApiTestClient(_factory);
+        await outsider.RegisterAndLoginAsync();
+
+        using var unauthorizedCreate = await outsider.PostAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        using var unauthorizedList = await outsider.Http.GetAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        using var unauthorizedRevoke = await outsider.DeleteAsync(
+            $"{Url}/{club.Id}/invitations/{invitation.Id}");
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            unauthorizedCreate.StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            unauthorizedList.StatusCode);
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            unauthorizedRevoke.StatusCode);
+
+        using var ownerList = await owner.Http.GetAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        Assert.Equal(HttpStatusCode.OK, ownerList.StatusCode);
+    }
+
+    [Fact]
+    public async Task Invitation_RevokedTokenCannotBeAccepted()
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+
+        using var created = await owner.PostAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var invitation = await created.Content
+            .ReadFromJsonAsync<Invitation>();
+
+        Assert.NotNull(invitation);
+
+        using var revoked = await owner.DeleteAsync(
+            $"{Url}/{club.Id}/invitations/{invitation.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
+
+        var member = new ApiTestClient(_factory);
+        await member.RegisterAndLoginAsync();
+
+        using var accepted = await member.PostAsync(
+            $"{Url}/invitations/accept",
+            new { token = invitation.Token });
+
+        Assert.Equal(HttpStatusCode.NotFound, accepted.StatusCode);
+        Assert.Contains("This invitation can no longer be accepted.",
+            await accepted.Content.ReadAsStringAsync());
+
+        var fetched = await owner.Http.GetFromJsonAsync<Club>(
+            $"{Url}/{club.Id}");
+
+        Assert.NotNull(fetched);
+        Assert.Equal(1, fetched.MemberCount);
+    }
+
+    [Fact]
+    public async Task Invitation_ConcurrentAcceptance_OnlyOneSucceeds()
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+
+        using var created = await owner.PostAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var invitation = await created.Content
+            .ReadFromJsonAsync<Invitation>();
+
+        Assert.NotNull(invitation);
+
+        var first = new ApiTestClient(_factory);
+        var second = new ApiTestClient(_factory);
+
+        await first.RegisterAndLoginAsync();
+        await second.RegisterAndLoginAsync();
+
+        var responses = await Task.WhenAll(
+            first.PostAsync(
+                $"{Url}/invitations/accept",
+                new { token = invitation.Token }),
+
+            second.PostAsync(
+                $"{Url}/invitations/accept",
+                new { token = invitation.Token }));
+
+        try
+        {
+            Assert.Single(responses.Where(
+                r => r.StatusCode == HttpStatusCode.OK));
+
+            Assert.Single(responses.Where(
+                r => r.StatusCode == HttpStatusCode.NotFound));
+
+            var fetched = await owner.Http.GetFromJsonAsync<Club>(
+                $"{Url}/{club.Id}");
+
+            Assert.NotNull(fetched);
+            Assert.Equal(2, fetched.MemberCount);
+
+            var rejectedClient =
+                responses[0].StatusCode == HttpStatusCode.NotFound
+                    ? first
+                    : second;
+
+            using var retry = await rejectedClient.PostAsync(
+                $"{Url}/invitations/accept",
+                new { token = invitation.Token });
+
+            Assert.Equal(HttpStatusCode.NotFound, retry.StatusCode);
+        }
+        finally
+        {
+            foreach (var response in responses)
+            {
+                response.Dispose();
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Visibility_OwnerCanChangeVisibilityAndPreserveMembers()
+    {
+        var (owner, _, club) = await CreateAsync();
+
+        var member = new ApiTestClient(_factory);
+        await member.RegisterAndLoginAsync();
+
+        using var joined = await member.PostAsync(
+            $"{Url}/{club.Id}/join");
+
+        Assert.Equal(HttpStatusCode.OK, joined.StatusCode);
+
+        using var updated = await owner.PutAsync(
+            $"{Url}/{club.Id}/visibility",
+            new { isPublic = false });
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            updated.StatusCode);
+
+        var fetched = await member.Http.GetFromJsonAsync<Club>(
+            $"{Url}/{club.Id}");
+
+        Assert.NotNull(fetched);
+        Assert.False(fetched.IsPublic);
+        Assert.Equal(2, fetched.MemberCount);
+
+        var outsider = new ApiTestClient(_factory);
+        await outsider.RegisterAndLoginAsync();
+
+        var query =
+            $"{Url}/discover?search={Uri.EscapeDataString(club.Name)}";
+
+        var hidden = await outsider.Http
+            .GetFromJsonAsync<Page>(query);
+
+        Assert.NotNull(hidden);
+        Assert.Empty(hidden.Items);
+        Assert.Equal(0, hidden.TotalCount);
+
+        using var deniedJoin = await outsider.PostAsync(
+            $"{Url}/{club.Id}/join");
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            deniedJoin.StatusCode);
+
+        using var makePublic = await owner.PutAsync(
+            $"{Url}/{club.Id}/visibility",
+            new { isPublic = true });
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            makePublic.StatusCode);
+
+        var discovery = await outsider.Http
+            .GetFromJsonAsync<Page>(query);
+
+        Assert.NotNull(discovery);
+
+        var discoveredClub = Assert.Single(discovery.Items);
+
+        Assert.Equal(club.Id, discoveredClub.Id);
+        Assert.True(discoveredClub.IsPublic);
+        Assert.Equal(2, discoveredClub.MemberCount);
+
+        using var allowedJoin = await outsider.PostAsync(
+            $"{Url}/{club.Id}/join");
+
+        Assert.Equal(HttpStatusCode.OK, allowedJoin.StatusCode);
+    }
+
+    [Fact]
+    public async Task Visibility_NonOwnerCannotChangeVisibility()
+    {
+        var (owner, _, club) = await CreateAsync();
+
+        var member = new ApiTestClient(_factory);
+        await member.RegisterAndLoginAsync();
+
+        using var joined = await member.PostAsync(
+            $"{Url}/{club.Id}/join");
+
+        Assert.Equal(HttpStatusCode.OK, joined.StatusCode);
+
+        using var denied = await member.PutAsync(
+            $"{Url}/{club.Id}/visibility",
+            new { isPublic = false });
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            denied.StatusCode);
+
+        var fetched = await owner.Http.GetFromJsonAsync<Club>(
+            $"{Url}/{club.Id}");
+
+        Assert.NotNull(fetched);
+        Assert.True(fetched.IsPublic);
+
+        var anonymous = new ApiTestClient(_factory);
+
+        using var unauthorized = await anonymous.PutAsync(
+            $"{Url}/{club.Id}/visibility",
+            new { isPublic = false });
+
+        Assert.Equal(
+            HttpStatusCode.Unauthorized,
+            unauthorized.StatusCode);
+    }
+
+    [Fact]
+    public async Task Visibility_ChangingVisibilityRevokesInvitations()
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+
+        using var created = await owner.PostAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        Assert.Equal(
+            HttpStatusCode.Created,
+            created.StatusCode);
+
+        var invitation = await created.Content
+            .ReadFromJsonAsync<Invitation>();
+
+        Assert.NotNull(invitation);
+
+        using var makePublic = await owner.PutAsync(
+            $"{Url}/{club.Id}/visibility",
+            new { isPublic = true });
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            makePublic.StatusCode);
+
+        using var makePrivate = await owner.PutAsync(
+            $"{Url}/{club.Id}/visibility",
+            new { isPublic = false });
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            makePrivate.StatusCode);
+
+        var member = new ApiTestClient(_factory);
+        await member.RegisterAndLoginAsync();
+
+        using var rejected = await member.PostAsync(
+            $"{Url}/invitations/accept",
+            new { token = invitation.Token });
+
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            rejected.StatusCode);
+
+        using var newInvitation = await owner.PostAsync(
+            $"{Url}/{club.Id}/invitations");
+
+        Assert.Equal(
+            HttpStatusCode.Created,
+            newInvitation.StatusCode);
+
+        var replacement = await newInvitation.Content
+            .ReadFromJsonAsync<Invitation>();
+
+        Assert.NotNull(replacement);
+
+        using var unchanged = await owner.PutAsync(
+            $"{Url}/{club.Id}/visibility",
+            new { isPublic = false });
+
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            unchanged.StatusCode);
+
+        using var accepted = await member.PostAsync(
+            $"{Url}/invitations/accept",
+            new { token = replacement.Token });
+
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+
+        var fetched = await owner.Http.GetFromJsonAsync<Club>(
+            $"{Url}/{club.Id}");
+
+        Assert.NotNull(fetched);
+        Assert.False(fetched.IsPublic);
+        Assert.Equal(2, fetched.MemberCount);
     }
 }

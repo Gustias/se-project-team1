@@ -61,6 +61,10 @@ const BookClubDetailsPage = lazy(() =>
   import("./pages/book-clubs/BookClubDetailsPage.jsx")
 );
 
+const AcceptInvitationPage = lazy(() =>
+  import("./pages/book-clubs/AcceptInvitationPage.jsx")
+);
+
 function PageLoading() {
   return (
     <div
@@ -181,6 +185,27 @@ function App() {
                 <BookClubsPage
                   user={user}
                   loadingUser={loadingUser}
+                />
+              }
+            />
+
+            <Route
+              path="/book-clubs/invitations/accept"
+              element={
+                <AcceptInvitationPage
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
+            />
+
+            <Route
+              path="/book-clubs/:id/manage"
+              element={
+                <BookClubDetailsPage
+                  user={user}
+                  loadingUser={loadingUser}
+                  management
                 />
               }
             />
