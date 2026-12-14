@@ -2,22 +2,18 @@ import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { client } from "../api/index.js";
 import { ReadingStatus } from "../constants/readingStatus.js";
+import { BookOpen, Trash2 } from "lucide-react";
+import "./PersonalLibrary.css";
+import Button from "../components/ui/Button.jsx";
 
-function LibraryRow({
-  item,
-  updating,
-  removing,
-  onStatusChange,
-  onRemove,
-}) {
+function LibraryRow({ item, updating, removing, onStatusChange, onRemove }) {
   const [imgFailed, setImgFailed] = useState(false);
 
   const coverUrl = item.isbn13
     ? `https://covers.openlibrary.org/b/isbn/${item.isbn13}-M.jpg?default=false`
     : null;
 
-  const workPath =
-    `/books/${encodeURIComponent(client.toWorkId(item.externalId))}`;
+  const workPath = `/books/${encodeURIComponent(client.toWorkId(item.externalId))}`;
 
   const bookState = {
     externalId: item.externalId,
@@ -28,22 +24,26 @@ function LibraryRow({
   };
 
   return (
-    <li className="edition">
+    <li className="bc-library-card">
       {coverUrl && !imgFailed ? (
         <img
+          className="bc-library-cover"
           src={coverUrl}
           alt=""
           loading="lazy"
           onError={() => setImgFailed(true)}
         />
       ) : (
-        <div className="no-cover">No cover</div>
+        <div className="bc-library-cover bc-library-no-cover">
+          <BookOpen size={24} aria-hidden="true" />
+          <span>No cover</span>
+        </div>
       )}
 
-      <div className="edition-info">
+      <div className="bc-library-info">
         <h3>
           <Link
-            className="book-link"
+            className="bc-library-title-link"
             to={workPath}
             state={{ book: bookState }}
           >
@@ -51,12 +51,10 @@ function LibraryRow({
           </Link>
         </h3>
 
-        <p className="meta">
-          {item.author || "Unknown author"}
-        </p>
+        <p>{item.author || "Unknown author"}</p>
 
-        <label className="library-status">
-          Reading status:
+        <label className="bc-library-status">
+          Reading status
           <select
             value={item.status}
             disabled={updating || removing}
@@ -64,36 +62,34 @@ function LibraryRow({
               onStatusChange(item, Number(event.target.value))
             }
           >
-            <option value={ReadingStatus.WantToRead}>
-              Want to read
-            </option>
+            <option value={ReadingStatus.WantToRead}>Want to read</option>
 
-            <option value={ReadingStatus.Reading}>
-              Currently reading
-            </option>
+            <option value={ReadingStatus.Reading}>Currently reading</option>
 
-            <option value={ReadingStatus.Read}>
-              Read
-            </option>
+            <option value={ReadingStatus.Read}>Read</option>
           </select>
         </label>
+      </div>
 
-        <button
-          type="button"
-          className="remove-library-btn"
-          disabled={removing || updating}
-          onClick={() => onRemove(item)}
-        >
-          {removing ? "Removing..." : "Remove from library"}
-        </button>
-
+      <div className="bc-library-actions">
         <Link
-          className="view-editions-btn"
+          className="bc-library-details"
           to={workPath}
           state={{ book: bookState }}
         >
           View details
         </Link>
+
+        <Button
+          variant="danger"
+          size="sm"
+          icon={Trash2}
+          loading={removing}
+          disabled={updating}
+          onClick={() => onRemove(item)}
+        >
+          {removing ? "Removing..." : "Remove"}
+        </Button>
       </div>
     </li>
   );
@@ -125,16 +121,12 @@ function PersonalLibrary() {
           return;
         }
 
-        const library = await client.getPersonalLibrary(
-          controller.signal,
-        );
+        const library = await client.getPersonalLibrary(controller.signal);
 
         setItems(library);
       } catch (err) {
         if (err.name !== "AbortError") {
-          setError(
-            err.message || "Could not load your library.",
-          );
+          setError(err.message || "Could not load your library.");
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -185,9 +177,7 @@ function PersonalLibrary() {
         ),
       );
 
-      setError(
-        err.message || "Could not update reading status.",
-      );
+      setError(err.message || "Could not update reading status.");
     } finally {
       setUpdatingId(null);
     }
@@ -209,14 +199,10 @@ function PersonalLibrary() {
       await client.deleteReadingProgress(item.id);
 
       setItems((currentItems) =>
-        currentItems.filter(
-          (currentItem) => currentItem.id !== item.id,
-        ),
+        currentItems.filter((currentItem) => currentItem.id !== item.id),
       );
     } catch (err) {
-      setError(
-        err.message || "Could not remove book from library.",
-      );
+      setError(err.message || "Could not remove book from library.");
     } finally {
       setRemovingId(null);
     }
@@ -234,10 +220,7 @@ function PersonalLibrary() {
     return (
       <div className="book-section">
         <p>
-          <Link
-            to="/login"
-            state={{ from: location.pathname }}
-          >
+          <Link to="/login" state={{ from: location.pathname }}>
             Log in
           </Link>{" "}
           to view your personal library.
@@ -247,48 +230,41 @@ function PersonalLibrary() {
   }
 
   return (
-    <div className="book-section">
-      <h2>My Library</h2>
+    <div className="bc-theme bc-library-page">
+      <header className="bc-library-header">
+        <div>
+          <h1>My Library</h1>
+          <p>Manage your books and keep track of your reading journey.</p>
+        </div>
 
-      {error && (
-        <p className="error">
-          {error}
-        </p>
-      )}
+        <Link to="/" className="bc-library-find-books">
+          <BookOpen size={18} aria-hidden="true" />
+          Find books
+        </Link>
+      </header>
+
+      {error && <p className="error">{error}</p>}
 
       {!error && items.length === 0 && (
         <p>
-          Your library is empty.{" "}
-          <Link to="/">
-            Find a book
-          </Link>{" "}
-          to get started.
+          Your library is empty. <Link to="/">Find a book</Link> to get started.
         </p>
       )}
 
       {!error && items.length > 0 && (
         <>
           <p className="meta">
-            {items.length}{" "}
-            {items.length === 1
-              ? "book"
-              : "books"}
+            {items.length} {items.length === 1 ? "book" : "books"}
           </p>
 
-          <ul className="editions">
+          <ul className="bc-library-list">
             {items.map((item) => (
               <LibraryRow
                 key={item.id}
                 item={item}
-                updating={
-                  updatingId === item.id
-                }
-                removing={
-                  removingId === item.id
-                }
-                onStatusChange={
-                  handleStatusChange
-                }
+                updating={updatingId === item.id}
+                removing={removingId === item.id}
+                onStatusChange={handleStatusChange}
                 onRemove={handleRemove}
               />
             ))}
