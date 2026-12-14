@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Grafana.OpenTelemetry;
 using BookClub.Api.Metrics;
+using OpenTelemetry.Logs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -48,6 +49,10 @@ builder.Logging.AddOpenTelemetry(options =>
 {
     options.UseGrafana();
 });
+
+builder.Logging.AddFilter<OpenTelemetryLoggerProvider>(
+    GlobalExceptionHandler.DevelopmentLogCategory,
+    LogLevel.None);
 
 builder.Services.AddControllersWithViews(options =>
 {

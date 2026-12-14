@@ -461,10 +461,11 @@ Telemetry must not contain passwords, authentication tokens, database credential
 - Custom metrics collect numeric counters without user-specific attributes or search terms.
 - HTTP query values are redacted in the inspected telemetry.
 - Entity Framework Core sensitive data logging is not enabled.
-- The global exception handler logs the exception type without including the original exception message or stack trace.
+- The global exception handler logs only the exception type in all environments. In the Development environment, full exception details, including the original message and stack trace, are logged separately for local debugging. These detailed logs are excluded from OpenTelemetry log export.
 
 Developers must avoid including sensitive data in application logs and telemetry attributes.
 Automatic instrumentation and third-party library telemetry should be reviewed when making changes.
+Automatic instrumentation may include host and process metadata.
 
 ### Testing
 
