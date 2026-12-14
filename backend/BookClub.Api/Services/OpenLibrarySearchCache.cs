@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using BookClub.Api.DTOs;
+using BookClub.Api.Metrics;
 
 namespace BookClub.Api.Services;
 
@@ -74,8 +75,12 @@ public class OpenLibrarySearchCache : IDisposable
     {
         if (TryGet(query, out var cachedResults))
         {
+            BookClubMetrics.CacheHits.Add(1);
+
             return cachedResults;
         }
+
+        BookClubMetrics.CacheMisses.Add(1);
 
         var key = NormalizeKey(query);
 

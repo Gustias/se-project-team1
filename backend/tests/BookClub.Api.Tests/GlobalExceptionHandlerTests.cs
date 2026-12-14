@@ -2,15 +2,26 @@ using System.Text.Json;
 using BookClub.Api.Exceptions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Moq;
+using Microsoft.Extensions.FileProviders;
 
 namespace BookClub.Api.Tests;
 
 public class GlobalExceptionHandlerTests
 {
-    private static GlobalExceptionHandler CreateHandler()
+    private static GlobalExceptionHandler CreateHandler(
+        string environmentName = "Production")
     {
         return new GlobalExceptionHandler(
-            NullLogger<GlobalExceptionHandler>.Instance);
+            NullLogger<GlobalExceptionHandler>.Instance,
+            NullLoggerFactory.Instance,
+            new TestWebHostEnvironment
+            {
+                EnvironmentName = environmentName
+            });
     }
 
     private static DefaultHttpContext CreateHttpContext()
@@ -118,10 +129,13 @@ public class GlobalExceptionHandlerTests
             body.GetProperty("detail").GetString());
     }
 
-    [Fact]
-    public async Task TryHandleAsync_WhenUnexpectedExceptionOccurs_HidesInternalDetails()
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Production")]
+    public async Task TryHandleAsync_WhenUnexpectedExceptionOccurs_HidesInternalDetails(
+        string environmentName)
     {
-        var handler = CreateHandler();
+        var handler = CreateHandler(environmentName);
         var context = CreateHttpContext();
 
         const string internalMessage =
@@ -155,11 +169,134 @@ public class GlobalExceptionHandlerTests
             body.ToString());
     }
 
+    [Fact]
+    public async Task TryHandleAsync_WhenDevelopment_LogsFullException()
+    {
+        var logger = new Mock<ILogger<GlobalExceptionHandler>>();
+        var developmentLogger = new Mock<ILogger>();
+        var loggerFactory = new Mock<ILoggerFactory>();
+
+        loggerFactory
+            .Setup(x => x.CreateLogger(
+                GlobalExceptionHandler.DevelopmentLogCategory))
+            .Returns(developmentLogger.Object);
+
+        var environment = new TestWebHostEnvironment
+        {
+            EnvironmentName = Environments.Development
+        };
+
+        var handler = new GlobalExceptionHandler(
+            logger.Object,
+            loggerFactory.Object,
+            environment);
+
+        var context = CreateHttpContext();
+        var exception = new InvalidOperationException(
+            "Internal exception details.");
+
+        await handler.TryHandleAsync(
+            context,
+            exception,
+            CancellationToken.None);
+
+        developmentLogger.Verify(x => x.Log(
+            LogLevel.Error,
+            It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((state, type) =>
+                state != null &&
+                state.ToString() ==
+                "Detailed exception information for local debugging."),
+            exception,
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+
+        logger.Verify(x => x.Log(
+            LogLevel.Error,
+            It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((state, type) =>
+                state != null &&
+                state.ToString() ==
+                "Unhandled exception occurred while processing the request. Exception type: InvalidOperationException"),
+            null,
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task TryHandleAsync_WhenProduction_LogsOnlyExceptionType()
+    {
+        var logger = new Mock<ILogger<GlobalExceptionHandler>>();
+        var developmentLogger = new Mock<ILogger>();
+        var loggerFactory = new Mock<ILoggerFactory>();
+
+        loggerFactory
+            .Setup(x => x.CreateLogger(
+                GlobalExceptionHandler.DevelopmentLogCategory))
+            .Returns(developmentLogger.Object);
+
+        var environment = new TestWebHostEnvironment
+        {
+            EnvironmentName = Environments.Production
+        };
+
+        var handler = new GlobalExceptionHandler(
+            logger.Object,
+            loggerFactory.Object,
+            environment);
+
+        var context = CreateHttpContext();
+        var exception = new InvalidOperationException(
+            "Internal exception details.");
+
+        await handler.TryHandleAsync(
+            context,
+            exception,
+            CancellationToken.None);
+
+        logger.Verify(x => x.Log(
+            LogLevel.Error,
+            It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((state, type) =>
+                state != null &&
+                state.ToString() ==
+                "Unhandled exception occurred while processing the request. Exception type: InvalidOperationException"),
+            null,
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
+
+        developmentLogger.Verify(x => x.Log(
+            It.IsAny<LogLevel>(),
+            It.IsAny<EventId>(),
+            It.IsAny<It.IsAnyType>(),
+            It.IsAny<Exception?>(),
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Never);
+    }
+
     private sealed class TestDomainException : DomainException
     {
         public TestDomainException(string message)
             : base(message)
         {
         }
+    }
+
+    private sealed class TestWebHostEnvironment : IWebHostEnvironment
+    {
+        public string EnvironmentName { get; set; } =
+            Environments.Production;
+
+        public string ApplicationName { get; set; } = string.Empty;
+
+        public string WebRootPath { get; set; } = string.Empty;
+
+        public string ContentRootPath { get; set; } = string.Empty;
+
+        public IFileProvider WebRootFileProvider { get; set; } =
+            new NullFileProvider();
+
+        public IFileProvider ContentRootFileProvider { get; set; } =
+            new NullFileProvider();
     }
 }

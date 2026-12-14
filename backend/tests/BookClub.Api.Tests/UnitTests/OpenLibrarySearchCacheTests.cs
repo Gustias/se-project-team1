@@ -1,8 +1,16 @@
+using System.Diagnostics.Metrics;
 using BookClub.Api.DTOs;
 using BookClub.Api.Services;
+using BookClub.Api.Metrics;
 
 namespace BookClub.Api.Tests;
 
+[CollectionDefinition("Metrics", DisableParallelization = true)]
+public class MetricsCollection
+{
+}
+
+[Collection("Metrics")]
 public class OpenLibrarySearchCacheTests
 {
     private static List<BookSearchResultDto> CreateResults()
@@ -108,5 +116,53 @@ public class OpenLibrarySearchCacheTests
             Assert.Single(result);
             Assert.Equal("Dune", result[0].Title);
         }
+    }
+
+    [Fact]
+    public async Task GetOrCreateAsync_RecordsCacheHitAndMissMetrics()
+    {
+        using var cache = new OpenLibrarySearchCache(TimeSpan.FromMinutes(15));
+        using var listener = new MeterListener();
+
+        long cacheHits = 0;
+        long cacheMisses = 0;
+
+        listener.InstrumentPublished = (instrument, meterListener) =>
+        {
+            if (instrument.Meter.Name == BookClubMetrics.MeterName)
+            {
+                meterListener.EnableMeasurementEvents(instrument);
+            }
+        };
+
+        listener.SetMeasurementEventCallback<long>(
+            (instrument, measurement, tags, state) =>
+            {
+                if (instrument == BookClubMetrics.CacheHits)
+                {
+                    Interlocked.Add(ref cacheHits, measurement);
+                }
+                else if (instrument == BookClubMetrics.CacheMisses)
+                {
+                    Interlocked.Add(ref cacheMisses, measurement);
+                }
+            });
+
+        listener.Start();
+
+        Task<List<BookSearchResultDto>> Factory()
+        {
+            return Task.FromResult(CreateResults());
+        }
+
+        await cache.GetOrCreateAsync("Dune", Factory);
+
+        Assert.Equal(0L, cacheHits);
+        Assert.Equal(1L, cacheMisses);
+
+        await cache.GetOrCreateAsync("Dune", Factory);
+
+        Assert.Equal(1L, cacheHits);
+        Assert.Equal(1L, cacheMisses);
     }
 }
