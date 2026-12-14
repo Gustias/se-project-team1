@@ -1,10 +1,7 @@
 import { useState } from "react";
-import {
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
-
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { register } from "../api/client.js";
+import Button from "./ui/Button.jsx";
 import { isInvitationToken } from "../pages/book-clubs/invitationLink.js";
 
 function Register() {
@@ -24,7 +21,6 @@ function Register() {
 
     try {
       await register(userName, email, password);
-
       const token = location.state?.invitationToken;
 
       if (isInvitationToken(token)) {
@@ -43,45 +39,83 @@ function Register() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <h2>Register</h2>
+    <div className="bc-theme bc-auth-page">
+      <header className="bc-page-heading">
+        <h1>Sign up</h1>
+        <p>Create your BookClub account.</p>
+      </header>
 
-      <label htmlFor="register-username">Username</label>
-      <input
-        id="register-username"
-        type="text"
-        value={userName}
-        onChange={(event) => setUserName(event.target.value)}
-        minLength={3}
-        maxLength={50}
-        required
-      />
+      <form className="bc-auth-form" onSubmit={handleSubmit}>
+        <div className="bc-form-field">
+          <label className="bc-form-label" htmlFor="register-username">
+            Username
+          </label>
 
-      <label htmlFor="register-email">Email</label>
-      <input
-        id="register-email"
-        type="email"
-        value={email}
-        onChange={(event) => setEmail(event.target.value)}
-        required
-      />
+          <input
+            className="bc-input"
+            id="register-username"
+            type="text"
+            placeholder="Enter your username"
+            autoComplete="username"
+            value={userName}
+            onChange={(event) => setUserName(event.target.value)}
+            minLength={3}
+            maxLength={50}
+            required
+          />
+        </div>
 
-      <label htmlFor="register-password">Password</label>
-      <input
-        id="register-password"
-        type="password"
-        value={password}
-        onChange={(event) => setPassword(event.target.value)}
-        minLength={8}
-        required
-      />
+        <div className="bc-form-field">
+          <label className="bc-form-label" htmlFor="register-email">
+            Email
+          </label>
 
-      {error && <p role="alert">{error}</p>}
+          <input
+            className="bc-input"
+            id="register-email"
+            type="email"
+            placeholder="Enter your email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </div>
 
-      <button type="submit" disabled={loading}>
-        {loading ? "Registering..." : "Register"}
-      </button>
-    </form>
+        <div className="bc-form-field">
+          <label className="bc-form-label" htmlFor="register-password">
+            Password
+          </label>
+
+          <input
+            className="bc-input"
+            id="register-password"
+            type="password"
+            placeholder="Enter your password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            minLength={8}
+            required
+          />
+        </div>
+
+        {error && (
+          <p className="bc-error-message" role="alert">
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" loading={loading}>
+          {loading ? "Signing up..." : "Sign up"}
+        </Button>
+
+        <p className="bc-auth-footer">
+          Already have an account?{" "}
+          <Link to="/login" state={{ invitationToken: location.state?.invitationToken }}>Sign in</Link>
+        </p>
+      </form>
+    </div>
   );
 }
 

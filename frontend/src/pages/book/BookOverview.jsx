@@ -9,19 +9,28 @@ function BookOverview() {
   if (!book) return null;
 
   return (
-    <div className="book-section">
+    <section className="bc-book-section">
+      <h2>About this book</h2>
+
       {description ? (
-        <p className="description">{description}</p>
+        <p className="bc-book-description">{description}</p>
       ) : (
-        <p className="meta">No description available.</p>
+        <p className="bc-book-meta">No description available.</p>
       )}
 
-      {book.isbn13 && <p className="meta">ISBN-13: {book.isbn13}</p>}
-      {book.isbn10 && <p className="meta">ISBN-10: {book.isbn10}</p>}
       {publishers.length > 0 && (
-        <p className="meta">Publishers: {publishers.join(", ")}</p>
+        <div className="bc-book-information">
+          <h2>Book information</h2>
+
+          <dl className="bc-book-information-grid">
+              <div>
+                <dt>Publishers</dt>
+                <dd>{publishers.join(", ")}</dd>
+              </div>
+          </dl>
+        </div>
       )}
-    </div>
+    </section>
   );
 }
 

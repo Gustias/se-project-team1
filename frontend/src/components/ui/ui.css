@@ -135,3 +135,152 @@
   background-size: 200% 100%;
   animation: bc-shimmer 1.6s linear infinite;
 }
+
+/* Page headings */
+
+.bc-theme .bc-page-heading {
+  margin-bottom: 34px;
+}
+
+.bc-theme .bc-page-heading h1 {
+  margin: 0 0 8px;
+  font-size: clamp(32px, 4vw, 42px);
+  font-weight: 650;
+  letter-spacing: -1.8px;
+  line-height: 1.15;
+  color: #25332a;
+}
+
+.bc-theme .bc-page-heading p {
+  margin: 0;
+  color: var(--bc-text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .bc-theme .bc-page-heading {
+    margin-bottom: 24px;
+  }
+}
+
+/* Form elements */
+
+.bc-theme .bc-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bc-theme .bc-form-label {
+  color: var(--bc-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.bc-theme .bc-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface);
+  color: var(--bc-text);
+  font-size: 14px;
+  transition:
+    border-color var(--bc-transition),
+    box-shadow var(--bc-transition);
+}
+
+.bc-theme .bc-input::placeholder {
+  color: var(--bc-text-secondary);
+}
+
+.bc-theme .bc-input:focus {
+  outline: none;
+  border-color: #8da78f;
+  box-shadow: 0 0 0 3px #8da78f18;
+}
+
+.bc-theme .bc-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Feedback messages */
+
+.bc-theme .bc-error-message {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #ead4d1;
+  border-radius: var(--bc-radius-md);
+  background: #faf0ef;
+  color: #a64b48;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+/* Authentication pages */
+
+.bc-theme.bc-auth-page {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 22px 0 48px;
+}
+
+.bc-auth-page .bc-page-heading {
+  text-align: center;
+}
+
+.bc-theme .bc-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-surface);
+}
+
+.bc-theme .bc-auth-footer {
+  margin: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--bc-border);
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+  text-align: center;
+}
+
+.bc-theme .bc-auth-footer a {
+  color: var(--bc-primary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.bc-theme .bc-auth-footer a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .bc-theme.bc-auth-page {
+    padding-top: 8px;
+  }
+
+  .bc-theme .bc-auth-form {
+    padding: 20px;
+  }
+}
+
+/* Success messages */
+
+.bc-theme .bc-success-message {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid #cddcd0;
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-primary-soft);
+  color: var(--bc-primary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
