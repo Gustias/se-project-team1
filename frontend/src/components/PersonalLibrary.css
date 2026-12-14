@@ -467,3 +467,38 @@
     flex-direction: column;
   }
 }
+
+/* Update reading progress action */
+
+.bc-library-update-progress {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 1px solid var(--bc-primary);
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-primary);
+  color: white;
+  font-family: var(--bc-font);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background var(--bc-transition);
+}
+
+.bc-library-update-progress:hover {
+  background: var(--bc-primary-hover);
+  border-color: var(--bc-primary-hover);
+}
+
+@media (max-width: 600px) {
+  .bc-library-actions {
+    flex-wrap: wrap;
+  }
+
+  .bc-library-update-progress {
+    flex-basis: 100%;
+  }
+}

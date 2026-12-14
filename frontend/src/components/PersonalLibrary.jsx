@@ -136,6 +136,12 @@ function LibraryRow({
                     ? `${pagesRead} pages read`
                     : "No pages recorded"}
               </span>
+
+              {item.lastChapterRead && (
+                <span className="bc-library-progress-pages">
+                  Last chapter read: {item.lastChapterRead}
+                </span>
+              )}
             </div>
           )}
 
@@ -173,6 +179,15 @@ function LibraryRow({
       </div>
 
       <div className="bc-library-actions">
+        {item.status === ReadingStatus.Reading && (
+          <Link
+            className="bc-library-update-progress"
+            to={`${workPath}/progress`}
+            state={{ book: bookState }}
+          >
+            Update progress
+          </Link>
+        )}
         <Link
           className="bc-library-details"
           to={workPath}

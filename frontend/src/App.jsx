@@ -29,10 +29,6 @@ const Register = lazy(() =>
   import("./components/Register.jsx")
 );
 
-const CurrentlyReading = lazy(() =>
-  import("./components/CurrentlyReading.jsx")
-);
-
 const PersonalLibrary = lazy(() =>
   import("./components/PersonalLibrary.jsx")
 );
@@ -162,11 +158,6 @@ function App() {
             <Route
               path="/library"
               element={<PersonalLibrary />}
-            />
-
-            <Route
-              path="/reading"
-              element={<CurrentlyReading />}
             />
 
             <Route
