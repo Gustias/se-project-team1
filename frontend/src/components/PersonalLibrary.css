@@ -324,3 +324,103 @@
     max-width: none;
   }
 }
+
+/* Library filters */
+
+.bc-library-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.bc-library-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-surface);
+  color: var(--bc-primary);
+  font-family: var(--bc-font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background var(--bc-transition),
+    border-color var(--bc-transition),
+    color var(--bc-transition);
+}
+
+.bc-library-filter:hover {
+  background: var(--bc-primary-soft);
+  border-color: var(--bc-primary-border-active);
+}
+
+.bc-library-filter.is-active {
+  background: var(--bc-primary);
+  border-color: var(--bc-primary);
+  color: white;
+}
+
+.bc-library-filter.is-active:hover {
+  background: var(--bc-primary-hover);
+  border-color: var(--bc-primary-hover);
+}
+
+.bc-library-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--bc-surface-muted);
+  color: var(--bc-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bc-library-filter.is-active .bc-library-filter-count {
+  background: rgba(255, 255, 255, 0.16);
+  color: white;
+}
+
+.bc-library-results-count {
+  margin: -10px 0 -8px;
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+}
+
+.bc-library-filter-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  border: 1px dashed var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-surface);
+  text-align: center;
+}
+
+.bc-library-filter-empty > svg {
+  color: var(--bc-primary);
+}
+
+.bc-library-filter-empty h3 {
+  margin: 0;
+  color: var(--bc-text);
+  font-family: var(--bc-font-display);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.bc-library-filter-empty p {
+  margin: 0 0 8px;
+  color: var(--bc-text-secondary);
+  font-size: 14px;
+}

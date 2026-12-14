@@ -195,6 +195,8 @@ function PersonalLibrary() {
   const [ratings, setRatings] = useState([]);
   const [ratingsError, setRatingsError] = useState(false);
 
+  const [activeFilter, setActiveFilter] = useState("all");
+
   const [updatingId, setUpdatingId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
 
@@ -341,6 +343,36 @@ function PersonalLibrary() {
     ratings.map((entry) => [entry.bookId, entry.rating]),
   );
 
+  const filters = [
+    {
+      value: "all",
+      label: "All books",
+      count: items.length,
+    },
+    {
+      value: ReadingStatus.WantToRead,
+      label: "Want to read",
+      count: items.filter((item) => item.status === ReadingStatus.WantToRead)
+        .length,
+    },
+    {
+      value: ReadingStatus.Reading,
+      label: "Currently reading",
+      count: items.filter((item) => item.status === ReadingStatus.Reading)
+        .length,
+    },
+    {
+      value: ReadingStatus.Read,
+      label: "Read",
+      count: items.filter((item) => item.status === ReadingStatus.Read).length,
+    },
+  ];
+
+  const filteredItems =
+    activeFilter === "all"
+      ? items
+      : items.filter((item) => item.status === activeFilter);
+
   return (
     <div className="bc-theme bc-library-page">
       <header className="bc-library-header">
@@ -365,24 +397,63 @@ function PersonalLibrary() {
 
       {!error && items.length > 0 && (
         <>
-          <p className="meta">
-            {items.length} {items.length === 1 ? "book" : "books"}
+          <div
+            className="bc-library-filters"
+            role="group"
+            aria-label="Filter books by reading status"
+          >
+            {filters.map((filter) => (
+              <button
+                key={filter.value}
+                type="button"
+                className={`bc-library-filter ${
+                  activeFilter === filter.value ? "is-active" : ""
+                }`}
+                aria-pressed={activeFilter === filter.value}
+                onClick={() => setActiveFilter(filter.value)}
+              >
+                <span>{filter.label}</span>
+
+                <span className="bc-library-filter-count">{filter.count}</span>
+              </button>
+            ))}
+          </div>
+
+          <p className="bc-library-results-count" aria-live="polite">
+            Showing {filteredItems.length}{" "}
+            {filteredItems.length === 1 ? "book" : "books"}
           </p>
 
-          <ul className="bc-library-list">
-            {items.map((item) => (
-              <LibraryRow
-                key={item.id}
-                item={item}
-                rating={ratingsByBookId.get(item.bookId)}
-                ratingsError={ratingsError}
-                updating={updatingId === item.id}
-                removing={removingId === item.id}
-                onStatusChange={handleStatusChange}
-                onRemove={handleRemove}
-              />
-            ))}
-          </ul>
+          {filteredItems.length === 0 ? (
+            <div className="bc-library-filter-empty">
+              <BookOpen size={28} aria-hidden="true" />
+              <h3>No books in this category</h3>
+              <p>Try selecting a different reading status.</p>
+
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setActiveFilter("all")}
+              >
+                Show all books
+              </Button>
+            </div>
+          ) : (
+            <ul className="bc-library-list">
+              {filteredItems.map((item) => (
+                <LibraryRow
+                  key={item.id}
+                  item={item}
+                  rating={ratingsByBookId.get(item.bookId)}
+                  ratingsError={ratingsError}
+                  updating={updatingId === item.id}
+                  removing={removingId === item.id}
+                  onStatusChange={handleStatusChange}
+                  onRemove={handleRemove}
+                />
+              ))}
+            </ul>
+          )}
         </>
       )}
     </div>
