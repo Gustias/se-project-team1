@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { client } from "../../api/index.js";
 import { ReadingStatus } from "../../constants/readingStatus.js";
+import Button from "../../components/ui/Button.jsx";
+import { BookOpen } from "lucide-react";
 
 const PAGE_SIZE = 20;
 const MAX_CHAPTER_LENGTH = 200;
@@ -19,33 +21,47 @@ function EditionPickRow({ edition, selected, onSelect }) {
   ].filter(Boolean);
 
   return (
-    <li className="edition">
+    <li className="bc-book-edition">
       {edition.coverUrl && !imgFailed ? (
         <img
+          className="bc-edition-cover"
           src={edition.coverUrl}
           alt=""
           loading="lazy"
           onError={() => setImgFailed(true)}
         />
       ) : (
-        <div className="no-cover">No cover</div>
+        <div className="bc-edition-cover bc-book-no-cover">
+          <BookOpen size={24} />
+          <span>No cover</span>
+        </div>
       )}
 
-      <div className="edition-info">
+      <div className="bc-edition-info">
         <h3>
           {edition.title}
           {edition.subtitle ? `: ${edition.subtitle}` : ""}
         </h3>
-        {meta.length > 0 && <p className="meta">{meta.join(" · ")}</p>}
-        {edition.isbn13 && <p className="meta">ISBN-13: {edition.isbn13}</p>}
-        <button
-          type="button"
-          className="edition-pick"
+
+        {meta.length > 0 && (
+          <p className="bc-book-meta">{meta.join(" · ")}</p>
+        )}
+
+        {edition.isbn13 && (
+          <p className="bc-book-meta">
+            ISBN-13: {edition.isbn13}
+          </p>
+        )}
+
+        <Button
+          variant={selected ? "primary" : "secondary"}
+          size="sm"
+          className="bc-select-edition"
           aria-pressed={selected}
           onClick={() => onSelect(edition.externalId)}
         >
           {selected ? "Selected" : "Select this edition"}
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -481,10 +497,11 @@ function BookReadingProgress() {
   }
 
   return (
-    <div className="book-section">
-      <h3 className="editions-title">
-        Reading progress
-      </h3>
+    <div className="bc-reading-progress">
+      <header className="bc-editions-heading">
+        <h2>Reading progress</h2>
+        <p>Track your reading journey.</p>
+      </header>
 
       {!user && !loading ? (
         <p className="meta">
@@ -494,7 +511,7 @@ function BookReadingProgress() {
         <>
           <div className="reading-progress-layout">
             <section className="reading-progress-panel">
-              <h4>Progress</h4>
+              <h4>Your progress</h4>
 
               {entry ? (
                 <>
@@ -522,7 +539,7 @@ function BookReadingProgress() {
 
                   {entry.status ===
                     ReadingStatus.Read && (
-                    <p className="progress-success">
+                    <p className="bc-success-message">
                       You've finished this book!
                     </p>
                   )}
@@ -539,9 +556,10 @@ function BookReadingProgress() {
                 onSubmit={handleSave}
               >
                 {needsCustomTotal && (
-                  <label>
+                  <label className="bc-form-field bc-form-label">
                     Total pages
                     <input
+                      className="bc-input"
                       type="number"
                       min="1"
                       step="1"
@@ -557,11 +575,12 @@ function BookReadingProgress() {
                   </label>
                 )}
 
-                <label>
+                <label className="bc-form-field bc-form-label">
                   {hasTotal
                     ? `Pages read (of ${totalPages})`
                     : "Pages read"}
                   <input
+                    className="bc-input"
                     type="number"
                     min="0"
                     step="1"
@@ -575,9 +594,10 @@ function BookReadingProgress() {
                   />
                 </label>
 
-                <label>
+                <label className="bc-form-field bc-form-label">
                   Last chapter read
                   <input
+                    className="bc-input"
                     type="text"
                     maxLength={MAX_CHAPTER_LENGTH}
                     placeholder="e.g. Chapter 12"
@@ -587,34 +607,27 @@ function BookReadingProgress() {
                 </label>
 
                 <div className="progress-actions">
-                  <button
+                  <Button
                     type="submit"
-                    className="edition-pick"
-                    disabled={!valid || saving}
+                    disabled={!valid}
+                    loading={saving}
                   >
-                    {saving
-                      ? "Saving..."
-                      : entry
-                        ? "Update progress"
-                        : "Start tracking"}
-                  </button>
+                  {saving
+                    ? "Saving..."
+                    : entry
+                    ? "Update progress"
+                    : "Start tracking"}
+                  </Button>
 
-                  {entry &&
-                    entry.status !==
-                      ReadingStatus.Read && (
-                      <button
-                        type="button"
-                        className="edition-pick"
-                        disabled={
-                          saving || !canFinish
-                        }
-                        onClick={
-                          handleMarkAsFinished
-                        }
-                      >
-                        Mark as finished
-                      </button>
-                    )}
+                  {entry && entry.status !== ReadingStatus.Read && (
+                  <Button
+                    variant="secondary"
+                    disabled={saving || !canFinish}
+                    onClick={handleMarkAsFinished}
+                  >
+                  Mark as finished
+                  </Button>
+                  )}
 
                   {entry &&
                     (confirmingReset ? (
@@ -623,55 +636,51 @@ function BookReadingProgress() {
                           Clear all progress?
                         </span>
 
-                        <button
-                          type="button"
-                          className="edition-pick"
-                          disabled={saving}
-                          onClick={handleReset}
-                        >
-                          Yes, clear
-                        </button>
+                  <Button
+                    variant="danger"
+                    disabled={saving}
+                    onClick={handleReset}
+                  >
+                    Yes, clear
+                  </Button>
 
-                        <button
-                          type="button"
-                          className="edition-pick"
-                          disabled={saving}
-                          onClick={() =>
-                            setConfirmingReset(false)
-                          }
-                        >
-                          Cancel
-                        </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        className="edition-pick"
-                        disabled={saving}
-                        onClick={() =>
-                          setConfirmingReset(true)
-                        }
-                      >
-                        Clear progress
-                      </button>
-                    ))}
+                  <Button
+                    variant="secondary"
+                    disabled={saving}
+                    onClick={() => setConfirmingReset(false)}
+                  >
+                    Cancel
+                  </Button>
+                    </>
+                  ) : (
+                  <Button
+                    variant="ghost"
+                    className="bc-clear-progress"
+                    disabled={saving}
+                    onClick={() => setConfirmingReset(true)}
+                  >
+                    Clear progress
+                  </Button>
+                  ))}
                 </div>
               </form>
 
               {validationError && (
-                <p className="error">
+                <p className="bc-error-message" role="alert">
                   {validationError}
                 </p>
               )}
 
               {message && (
-                <p className="progress-success">
+                <p className="bc-success-message" role="status">
                   {message}
                 </p>
               )}
 
               {error && (
-                <p className="error">{error}</p>
+                <p className="bc-error-message" role="alert">
+                  {error}
+                </p>
               )}
             </section>
 
@@ -737,77 +746,66 @@ function BookReadingProgress() {
                 </p>
               )}
 
-              <button
-                type="button"
-                className="change-edition-btn"
-                onClick={() =>
-                  setPickerOpen((open) => !open)
-                }
+              <Button
+                variant="secondary"
+                onClick={() => setPickerOpen((open) => !open)}
               >
-                {pickerOpen
-                  ? "Hide editions"
-                  : "Change edition"}
-              </button>
+                {pickerOpen ? "Hide editions" : "Change edition"}
+              </Button>
             </aside>
           </div>
 
           {showPicker && (
-            <section className="edition-picker-panel">
-              <div className="edition-picker-header">
-                <div>
-                  <h4>Choose another edition</h4>
-                  <p className="meta">
-                    Editions with page counts and
-                    covers are shown first.
+            <section className="bc-edition-picker">
+              <div className="bc-edition-picker-header">
+                <header className="bc-editions-heading">
+                  <h2>Choose another edition</h2>
+                  <p>
+                    Editions with page counts and covers are shown first.
                   </p>
-                </div>
+                </header>
 
-                <button
-                  type="button"
-                  className="edition-picker-close"
-                  onClick={() =>
-                    setPickerOpen(false)
-                  }
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setPickerOpen(false)}
                 >
                   Close
-                </button>
+                </Button>
               </div>
 
-              {editionsLoading &&
-                editions.length === 0 && (
-                  <p>Loading editions...</p>
-                )}
+              {editionsLoading && editions.length === 0 && (
+                <p className="bc-editions-loading" role="status">
+                  Loading editions...
+                </p>
+              )}
 
-              <ul className="editions">
+              <ul className="bc-editions-list">
                 {editions.map((edition) => (
                   <EditionPickRow
                     key={edition.externalId}
                     edition={edition}
                     selected={
-                      selectedEdition?.externalId ===
-                      edition.externalId
+                      selectedEdition?.externalId === edition.externalId
                     }
-                    onSelect={
-                      handleSelectEdition
-                    }
+                    onSelect={handleSelectEdition}
                   />
                 ))}
               </ul>
 
-              {loadingMore && (
-                <p>Loading editions...</p>
-              )}
-
-              {!loadingMore &&
-                nextOffset < totalEditions && (
-                  <button
-                    type="button"
-                    className="load-more"
+              {(nextOffset < totalEditions || loadingMore) && (
+                <div className="bc-editions-actions">
+                  <Button
+                    variant="secondary"
+                    loading={loadingMore}
                     onClick={handleLoadMore}
                   >
-                    Load more editions
-                  </button>
-                )}
+                    {loadingMore
+                      ? "Loading editions..."
+                      : "Load more editions"}
+                  </Button>
+                </div>
+              )}
             </section>
           )}
         </>

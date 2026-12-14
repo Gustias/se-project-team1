@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { client } from "../api/index.js";
 
 function BookCard({ book }) {
-  const [expanded, setExpanded] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
+  const location = useLocation();
+  const searchPath = location.pathname + location.search;
 
+  const [imgFailed, setImgFailed] = useState(false);
   const [status, setStatus] = useState("WantToRead");
   const [savedStatus, setSavedStatus] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -25,9 +26,6 @@ function BookCard({ book }) {
     Read: 1,
     WantToRead: 2,
   };
-
-  const publishers = book.publishers ?? [];
-  const hasDetails = Boolean(book.description) || publishers.length > 0;
 
   async function handleAddToList() {
     setSaving(true);
@@ -117,28 +115,30 @@ function BookCard({ book }) {
 
   return (
     <article className="book-card">
-      {book.coverUrl && !imgFailed ? (
-        <Link
-          to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
-          state={{ book }}
-        >
+      <Link
+        className="book-cover-link"
+        to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
+        state={{ book, searchPath }}
+        aria-label={`View details for ${book.title}`}
+      >
+        {book.coverUrl && !imgFailed ? (
           <img
             src={book.coverUrl}
             alt={book.title}
             loading="lazy"
             onError={() => setImgFailed(true)}
           />
-        </Link>
-      ) : (
-        <div className="no-cover">No cover</div>
-      )}
+        ) : (
+          <div className="no-cover">No cover</div>
+        )}
+      </Link>
 
       <div className="info">
         <h2>
           <Link
             className="book-link"
             to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
-            state={{ book }}
+            state={{ book, searchPath }}
           >
             {book.title}
           </Link>
@@ -150,52 +150,12 @@ function BookCard({ book }) {
           <p className="meta">First published: {book.year}</p>
         )}
 
-        {book.isbn13 && (
-          <p className="meta">ISBN-13: {book.isbn13}</p>
-        )}
-
-        {hasDetails && (
-          <>
-            <button
-              type="button"
-              onClick={() => setExpanded((prev) => !prev)}
-              aria-expanded={expanded}
-            >
-              {expanded ? "Hide details" : "Show details"}
-            </button>
-
-            {expanded && (
-              <div className="details">
-                {book.isbn10 && (
-                  <p className="meta">ISBN-10: {book.isbn10}</p>
-                )}
-
-                {book.description && (
-                  <p className="description">{book.description}</p>
-                )}
-
-                {publishers.length > 0 && (
-                  <>
-                    <h3>Publishers</h3>
-
-                    <ul>
-                      {publishers.map((name) => (
-                        <li key={name}>{name}</li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            )}
-          </>
-        )}
-
         <Link
           className="view-editions-btn"
           to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
-          state={{ book }}
+          state={{ book, searchPath }}
         >
-          View details
+          View book
         </Link>
 
         <div className="reading-list">
