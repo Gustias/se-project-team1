@@ -166,6 +166,28 @@ export async function revokeBookClubInvitation(clubId, invitationId) {
   return handle(response);
 }
 
+export async function previewBookClubInvitation(token, signal) {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${BOOK_CLUBS_URL}/invitations/preview`,
+    {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      signal,
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: JSON.stringify({ token }),
+    }
+  );
+
+  if (response.status === 404) return null;
+  return handle(response);
+}
+
 export async function acceptBookClubInvitation(token) {
   const csrfToken = await getCsrfToken();
 
@@ -182,5 +204,6 @@ export async function acceptBookClubInvitation(token) {
     }
   );
 
+  if (response.status === 404) return null;
   return handle(response);
 }

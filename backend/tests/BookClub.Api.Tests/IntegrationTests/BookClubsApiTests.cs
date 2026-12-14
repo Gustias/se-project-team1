@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Json;
 
 namespace BookClub.Api.Tests.IntegrationTests;
@@ -273,6 +273,91 @@ public class BookClubsApiTests : IClassFixture<ApiFactory>
         return (owner, club);
     }
 
+    private record InvitationPreview(string Name, string BookTitle, string? BookAuthor);
+
+    [Fact]
+    public async Task Invitation_Preview_ReturnsBasicDetailsWithoutRedeeming()
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+        using var created = await owner.PostAsync($"{Url}/{club.Id}/invitations");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var invitation = await created.Content.ReadFromJsonAsync<Invitation>();
+        Assert.NotNull(invitation);
+
+        var anonymous = new ApiTestClient(_factory);
+        for (var attempt = 0; attempt < 2; attempt++)
+        {
+            using var response = await anonymous.PostAsync(
+                $"{Url}/invitations/preview", new { token = invitation.Token });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore == true);
+            var preview = await response.Content.ReadFromJsonAsync<InvitationPreview>();
+            Assert.NotNull(preview);
+            Assert.Equal(club.Name, preview.Name);
+            Assert.Equal(club.BookTitle, preview.BookTitle);
+            Assert.Equal("Frank Herbert", preview.BookAuthor);
+        }
+
+        await anonymous.RegisterAndLoginAsync();
+        using var hidden = await anonymous.Http.GetAsync($"{Url}/{club.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, hidden.StatusCode);
+        using var accepted = await anonymous.PostAsync(
+            $"{Url}/invitations/accept", new { token = invitation.Token });
+        Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+
+        using var used = await anonymous.PostAsync(
+            $"{Url}/invitations/preview", new { token = invitation.Token });
+        Assert.Equal(HttpStatusCode.NotFound, used.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("revoked")]
+    [InlineData("public")]
+    [InlineData("expired")]
+    [InlineData("unknown")]
+    public async Task Invitation_Preview_UnavailableTokenReturnsNoClubDetails(string state)
+    {
+        var (owner, club) = await CreatePrivateClubAsync();
+        using var created = await owner.PostAsync($"{Url}/{club.Id}/invitations");
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var invitation = await created.Content.ReadFromJsonAsync<Invitation>();
+        Assert.NotNull(invitation);
+        var token = invitation.Token;
+
+        if (state == "revoked")
+        {
+            using var revoked = await owner.DeleteAsync($"{Url}/{club.Id}/invitations/{invitation.Id}");
+            Assert.Equal(HttpStatusCode.NoContent, revoked.StatusCode);
+        }
+        else if (state == "public")
+        {
+            using var updated = await owner.PutAsync($"{Url}/{club.Id}/visibility", new { isPublic = true });
+            Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);
+        }
+        else if (state == "expired")
+        {
+            using var scope = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.CreateScope(_factory.Services);
+            var db = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<global::BookClub.Api.Data.AppDbContext>(scope.ServiceProvider);
+            var stored = await db.BookClubInvitations.FindAsync(invitation.Id);
+            Assert.NotNull(stored);
+            stored.CreatedAtUtc = DateTime.UtcNow.AddDays(-8);
+            stored.ExpiresAtUtc = DateTime.UtcNow.AddDays(-1);
+            await db.SaveChangesAsync();
+        }
+        else
+        {
+            token = new string('A', 64);
+        }
+
+        var anonymous = new ApiTestClient(_factory);
+        using var response = await anonymous.PostAsync(
+            $"{Url}/invitations/preview", new { token });
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("This invitation is no longer valid.", body);
+        Assert.DoesNotContain(club.Name, body);
+    }
+
     [Fact]
     public async Task Invitation_Accept_CreatesMembership()
     {
@@ -391,6 +476,8 @@ public class BookClubsApiTests : IClassFixture<ApiFactory>
             new { token = invitation.Token });
 
         Assert.Equal(HttpStatusCode.NotFound, accepted.StatusCode);
+        Assert.Contains("This invitation can no longer be accepted.",
+            await accepted.Content.ReadAsStringAsync());
 
         var fetched = await owner.Http.GetFromJsonAsync<Club>(
             $"{Url}/{club.Id}");

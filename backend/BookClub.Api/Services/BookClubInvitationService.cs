@@ -151,6 +151,38 @@ public class BookClubInvitationService
         return updated == 1;
     }
 
+    public async Task<BookClubInvitationPreviewDto?> PreviewAsync(
+        string token,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(token) ||
+            token.Length != 64 ||
+            !token.All(Uri.IsHexDigit))
+        {
+            return null;
+        }
+
+        var hash = HashToken(token);
+        var now = DateTime.UtcNow;
+
+        return await _dbContext.BookClubInvitations
+            .AsNoTracking()
+            .Where(i =>
+                i.TokenHash == hash &&
+                i.ExpiresAtUtc > now &&
+                i.RedeemedAtUtc == null &&
+                i.RevokedAtUtc == null &&
+                !i.BookClub.IsPublic)
+            .Select(i => new BookClubInvitationPreviewDto(
+                i.BookClub.Name,
+                i.BookClub.Book.Title,
+                i.BookClub.Book.Author,
+                i.BookClub.Book.ExternalId,
+                i.BookClub.Book.Isbn13,
+                i.BookClub.Book.Isbn10))
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<int?> AcceptAsync(
         string token,
         int userId,

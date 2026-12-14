@@ -88,6 +88,22 @@ public class BookClubInvitationsController : ControllerBase
             : NotFound();
     }
 
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpPost("invitations/preview")]
+    public async Task<IActionResult> Preview(
+        [FromBody] AcceptBookClubInvitationDto request,
+        CancellationToken cancellationToken)
+    {
+        var preview = await _service.PreviewAsync(
+            request.Token, cancellationToken);
+
+        return preview is null
+            ? NotFound(new { message = "This invitation is no longer valid." })
+            : Ok(preview);
+    }
+
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpPost("invitations/accept")]
     public async Task<IActionResult> Accept(
         [FromBody] AcceptBookClubInvitationDto request,
@@ -106,7 +122,7 @@ public class BookClubInvitationsController : ControllerBase
             cancellationToken);
 
         return clubId is null
-            ? NotFound()
+            ? NotFound(new { message = "This invitation can no longer be accepted." })
             : Ok(new { clubId });
     }
 }

@@ -15,6 +15,14 @@ public record CreatedBookClubInvitationDto(
     string Token,
     DateTime ExpiresAtUtc);
 
+public record BookClubInvitationPreviewDto(
+    string Name,
+    string BookTitle,
+    string? BookAuthor,
+    string? BookExternalId,
+    string? BookIsbn13,
+    string? BookIsbn10);
+
 public class AcceptBookClubInvitationDto
 {
     [Required]
