@@ -99,8 +99,14 @@ export async function handle(response) {
   return response.json();
 }
 
-export async function searchBooks(query, signal) {
-  const url = `${BASE_URL}/api/books/search?q=${encodeURIComponent(query)}`;
+export async function searchBooks(query, signal, { limit } = {}) {
+  const params = new URLSearchParams({ q: query });
+
+  if (limit != null) {
+    params.set("limit", String(limit));
+  }
+
+  const url = `${BASE_URL}/api/books/search?${params}`;
   const response = await fetch(url, { signal });
 
   return handle(response);
