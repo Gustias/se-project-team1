@@ -5,12 +5,21 @@ namespace BookClub.Api.Exceptions;
 
 public sealed class GlobalExceptionHandler : IExceptionHandler
 {
+    public const string DevelopmentLogCategory =
+        "BookClub.Api.Exceptions.DevelopmentExceptionDetails";
     private readonly ILogger<GlobalExceptionHandler> _logger;
+    private readonly ILogger _developmentLogger;
+    private readonly IWebHostEnvironment _environment;
 
     public GlobalExceptionHandler(
-        ILogger<GlobalExceptionHandler> logger)
+        ILogger<GlobalExceptionHandler> logger,
+        ILoggerFactory loggerFactory,
+        IWebHostEnvironment environment)
     {
         _logger = logger;
+        _developmentLogger = loggerFactory.CreateLogger(
+            DevelopmentLogCategory);
+        _environment = environment;
     }
 
     public async ValueTask<bool> TryHandleAsync(
@@ -52,8 +61,16 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         if (statusCode == StatusCodes.Status500InternalServerError)
         {
             _logger.LogError(
-                exception,
-                "Unhandled exception occurred while processing the request.");
+                "Unhandled exception occurred while processing the request. Exception type: {ExceptionType}",
+                exception.GetType().Name);
+
+            if (_environment.IsDevelopment())
+            {
+                _developmentLogger.LogError(
+                    exception,
+                    "Detailed exception information for local debugging."
+                );
+            }
         }
 
         httpContext.Response.StatusCode = statusCode;

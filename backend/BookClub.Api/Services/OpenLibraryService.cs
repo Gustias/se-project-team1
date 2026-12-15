@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using System.Globalization;
 using BookClub.Api.DTOs;
+using BookClub.Api.Metrics;
 
 namespace BookClub.Api.Services;
 
@@ -24,6 +25,8 @@ public class OpenLibraryService
         CancellationToken cancellationToken = default,
         int limit = 100)
     {
+        BookClubMetrics.BookSearchCount.Add(1);
+
         var normalizedQuery = query.Trim();
 
         return await _cache.GetOrCreateAsync(
