@@ -95,6 +95,12 @@ public class OpenLibrarySearchCache : IDisposable
             _ = lazy.Value.ContinueWith(
                 completedTask =>
                 {
+                    // All waiting callers may have cancelled by this point.
+                    if (completedTask.IsFaulted)
+                    {
+                        _ = completedTask.Exception;
+                    }
+
                     if (_inFlight.TryGetValue(key, out var current)
                         && ReferenceEquals(current, lazy))
                     {

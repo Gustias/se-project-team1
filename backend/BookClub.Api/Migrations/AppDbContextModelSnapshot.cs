@@ -17,7 +17,7 @@ namespace BookClub.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -89,6 +89,43 @@ namespace BookClub.Api.Migrations
                     b.HasIndex("CreatedByUserId");
 
                     b.ToTable("BookClubs");
+                });
+
+            modelBuilder.Entity("BookClub.Api.Models.BookClubDiscussionComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuthorUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("BookClubId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RequiredProgressPercent")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorUserId");
+
+                    b.HasIndex("BookClubId", "CreatedAtUtc", "Id");
+
+                    b.ToTable("BookClubDiscussionComments", t =>
+                        {
+                            t.HasCheckConstraint("CK_BookClubDiscussionComments_RequiredProgress", "\"RequiredProgressPercent\" >= 0 AND \"RequiredProgressPercent\" <= 100");
+                        });
                 });
 
             modelBuilder.Entity("BookClub.Api.Models.BookClubInvitation", b =>
@@ -481,6 +518,25 @@ namespace BookClub.Api.Migrations
                     b.Navigation("Book");
 
                     b.Navigation("CreatedByUser");
+                });
+
+            modelBuilder.Entity("BookClub.Api.Models.BookClubDiscussionComment", b =>
+                {
+                    b.HasOne("BookClub.Api.Models.User", "AuthorUser")
+                        .WithMany()
+                        .HasForeignKey("AuthorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BookClub.Api.Models.BookClub", "BookClub")
+                        .WithMany()
+                        .HasForeignKey("BookClubId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AuthorUser");
+
+                    b.Navigation("BookClub");
                 });
 
             modelBuilder.Entity("BookClub.Api.Models.BookClubInvitation", b =>

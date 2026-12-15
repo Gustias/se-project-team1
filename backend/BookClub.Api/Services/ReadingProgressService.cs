@@ -158,18 +158,18 @@ public class ReadingProgressService
         int userId,
         CancellationToken cancellationToken = default)
     {
-        // Books may be stored as "OL123W" or "/works/OL123W".
-        var prefixed = $"/works/{workExternalId}";
+        var (canonical, prefixed, relative) =
+            BookWorkIdentity.GetAliases(workExternalId);
 
+        // Older versions could create multiple Book rows for the same work.
+        // Use the same deterministic reading entry as the discussion service.
         var existing = await _dbContext.ReadingProgresses
-            .FirstOrDefaultAsync(
-                rp =>
-                    rp.UserId == userId &&
-                    (
-                        rp.Book.ExternalId == workExternalId ||
-                        rp.Book.ExternalId == prefixed
-                    ),
-                cancellationToken);
+            .Where(rp => rp.UserId == userId &&
+                (rp.Book.ExternalId == canonical ||
+                 rp.Book.ExternalId == prefixed ||
+                 rp.Book.ExternalId == relative))
+            .OrderByDescending(rp => rp.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
         return existing is null
             ? null

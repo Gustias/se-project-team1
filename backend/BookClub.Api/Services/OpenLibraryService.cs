@@ -25,16 +25,26 @@ public class OpenLibraryService
         CancellationToken cancellationToken = default,
         int limit = 100)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         BookClubMetrics.BookSearchCount.Add(1);
 
         var normalizedQuery = query.Trim();
+        var cacheKey = $"limit:{limit}|{normalizedQuery}";
 
         return await _cache.GetOrCreateAsync(
-            normalizedQuery,
-            () => FetchBooksFromOpenLibraryAsync(
-                normalizedQuery,
-                limit,
-                cancellationToken),
+            cacheKey,
+            async () =>
+            {
+                // The in-flight request is shared across callers. Cancel only
+                // this caller's wait, not the shared upstream HTTP request.
+                using var timeout = new CancellationTokenSource(
+                    TimeSpan.FromSeconds(20));
+
+                return await FetchBooksFromOpenLibraryAsync(
+                    normalizedQuery,
+                    limit,
+                    timeout.Token);
+            },
             cancellationToken);
     }
 
@@ -104,8 +114,8 @@ public class OpenLibraryService
                 .Any(text => Matches(text, normalizedQuery)));
         }
 
-        return docs
-            .Take(50)
+        var results = docs
+            .Take(30)
             .Select(book =>
             {
                 var (isbn10, isbn13) =
@@ -133,6 +143,17 @@ public class OpenLibraryService
                 };
             })
             .ToList();
+
+        // The small picker search may miss matches after local filtering.
+        // Retry with the normal candidate limit only when more docs exist.
+        if (results.Count == 0 && limit < 100 &&
+            openLibraryResponse.NumFound > openLibraryResponse.Docs.Count)
+        {
+            return await FetchBooksFromOpenLibraryAsync(
+                normalizedQuery, 100, cancellationToken);
+        }
+
+        return results;
     }
 
     public async Task<WorkDetailsDto?> GetWorkAsync(
@@ -296,6 +317,9 @@ public class OpenLibraryService
 
     private class OpenLibrarySearchResponse
     {
+        [JsonPropertyName("numFound")]
+        public long NumFound { get; set; }
+
         [JsonPropertyName("docs")]
         public List<OpenLibraryBook> Docs { get; set; } = new();
     }

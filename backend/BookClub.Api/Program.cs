@@ -107,6 +107,7 @@ builder.Services.AddScoped<BookRatingService>();
 builder.Services.AddScoped<ReadingLogService>();
 builder.Services.AddScoped<BookClubService>();
 builder.Services.AddScoped<BookClubInvitationService>();
+builder.Services.AddScoped<BookClubDiscussionService>();
 builder.Services.AddScoped(typeof(OwnedEntityRepository<>));
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
