@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { client } from "../api/index.js";
 import { ReadingStatus } from "../constants/readingStatus.js";
 import {
@@ -288,6 +288,7 @@ function LibrarySkeleton() {
 
 function PersonalLibrary() {
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [user, setUser] = useState(null);
   const [items, setItems] = useState([]);
@@ -300,10 +301,35 @@ function PersonalLibrary() {
   const [ratingsError, setRatingsError] = useState(false);
   const [ratingSavingIds, setRatingSavingIds] = useState(new Set());
 
-  const [activeFilter, setActiveFilter] = useState("all");
+  const statusParam = searchParams.get("status");
 
-  const [updatingId, setUpdatingId] = useState(null);
-  const [removingId, setRemovingId] = useState(null);
+  const activeFilter =
+    statusParam === "reading"
+      ? ReadingStatus.Reading
+      : statusParam === "read"
+        ? ReadingStatus.Read
+        : statusParam === "want-to-read"
+          ? ReadingStatus.WantToRead
+          : "all";
+
+  function setActiveFilter(filter) {
+    const params = new URLSearchParams(searchParams);
+
+    if (filter === ReadingStatus.Reading) {
+      params.set("status", "reading");
+    } else if (filter === ReadingStatus.Read) {
+      params.set("status", "read");
+    } else if (filter === ReadingStatus.WantToRead) {
+      params.set("status", "want-to-read");
+    } else {
+      params.delete("status");
+    }
+
+    setSearchParams(params);
+  }
+
+  const [updatingIds, setUpdatingIds] = useState(new Set());
+  const [removingIds, setRemovingIds] = useState(new Set());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -359,7 +385,9 @@ function PersonalLibrary() {
   async function handleStatusChange(item, newStatus) {
     const previousStatus = item.status;
 
-    setUpdatingId(item.id);
+    setUpdatingIds((currentIds) =>
+      new Set(currentIds).add(item.id)
+    );
     setActionError("");
 
     setItems((currentItems) =>
@@ -395,7 +423,11 @@ function PersonalLibrary() {
 
       setActionError(err.message || "Could not update reading status.");
     } finally {
-      setUpdatingId(null);
+      setUpdatingIds((currentIds) => {
+        const nextIds = new Set(currentIds);
+        nextIds.delete(item.id);
+        return nextIds;
+      });
     }
   }
 
@@ -408,7 +440,9 @@ function PersonalLibrary() {
       return;
     }
 
-    setRemovingId(item.id);
+    setRemovingIds((currentIds) =>
+      new Set(currentIds).add(item.id)
+    );
     setActionError("");
 
     try {
@@ -420,7 +454,11 @@ function PersonalLibrary() {
     } catch (err) {
       setActionError(err.message || "Could not remove book from library.");
     } finally {
-      setRemovingId(null);
+      setRemovingIds((currentIds) => {
+        const nextIds = new Set(currentIds);
+        nextIds.delete(item.id);
+        return nextIds;
+      });
     }
   }
 
@@ -622,9 +660,8 @@ function PersonalLibrary() {
                       item={item}
                       rating={ratingsByBookId.get(item.bookId)}
                       ratingsError={ratingsError}
-                      updating={updatingId === item.id}
-                      removing={removingId === item.id}
-                      ratingSaving={ratingSavingIds.has(item.id)}
+                      updating={updatingIds.has(item.id)}
+                      removing={removingIds.has(item.id)}
                       onStatusChange={handleStatusChange}
                       onRemove={handleRemove}
                       onRate={handleRate}
