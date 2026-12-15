@@ -126,6 +126,36 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
                 .HasForeignKey(i => i.BookClubId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        // Book club discussion comments
+        modelBuilder.Entity<BookClubDiscussionComment>(entity =>
+        {
+            entity.Property(c => c.Content)
+                .IsRequired()
+                .HasMaxLength(4000);
+
+            entity.HasIndex(c => new
+            {
+                c.BookClubId,
+                c.CreatedAtUtc,
+                c.Id
+            });
+
+            entity.HasOne(c => c.BookClub)
+                .WithMany()
+                .HasForeignKey(c => c.BookClubId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(c => c.AuthorUser)
+                .WithMany()
+                .HasForeignKey(c => c.AuthorUserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity.ToTable(table => table.HasCheckConstraint(
+                "CK_BookClubDiscussionComments_RequiredProgress",
+                "\"RequiredProgressPercent\" >= 0 AND " +
+                "\"RequiredProgressPercent\" <= 100"));
+        });
     }
 
     public DbSet<Book> Books => Set<Book>();
@@ -135,4 +165,5 @@ public class AppDbContext : IdentityDbContext<User, IdentityRole<int>, int>
     public DbSet<BookClubEntity> BookClubs => Set<BookClubEntity>();
     public DbSet<ClubMembership> ClubMemberships => Set<ClubMembership>();
     public DbSet<BookClubInvitation> BookClubInvitations => Set<BookClubInvitation>();
+    public DbSet<BookClubDiscussionComment> BookClubDiscussionComments => Set<BookClubDiscussionComment>();
 }
