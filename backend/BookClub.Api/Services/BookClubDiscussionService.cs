@@ -90,6 +90,7 @@ public class BookClubDiscussionService
 
         return comment.Id;
     }
+
     public async Task<BookClubDiscussionPageDto?> GetAsync(
         int clubId,
         int userId,
@@ -110,31 +111,37 @@ public class BookClubDiscussionService
                 cancellationToken)
             : null;
 
-        var bookId = await _dbContext.BookClubs
+        var bookExternalId = await _dbContext.BookClubs
             .AsNoTracking()
             .Where(club =>
                 club.Id == clubId &&
                 club.Memberships.Any(
                     membership => membership.UserId == userId))
-            .Select(club => (int?)club.BookId)
+            .Select(club => club.Book.ExternalId)
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (bookId is null)
+        if (bookExternalId is null)
         {
             return null;
         }
+
+        var (canonical, prefixed, relative) =
+            BookWorkIdentity.GetAliases(bookExternalId);
 
         var readingProgress = await _dbContext.ReadingProgresses
             .AsNoTracking()
             .Where(progress =>
                 progress.UserId == userId &&
-                progress.BookId == bookId.Value)
+                (progress.Book.ExternalId == canonical ||
+                 progress.Book.ExternalId == prefixed ||
+                 progress.Book.ExternalId == relative))
+            .OrderByDescending(progress => progress.Id)
             .Select(progress => new
             {
                 progress.Status,
                 progress.Progress
             })
-            .SingleOrDefaultAsync(cancellationToken);
+            .FirstOrDefaultAsync(cancellationToken);
 
         var viewerProgress = readingProgress is null
             ? 0
