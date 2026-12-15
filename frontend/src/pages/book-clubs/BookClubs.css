@@ -3,17 +3,12 @@ main.container:has(> .bc-dashboard) {
   padding-inline: clamp(18px, 4vw, 48px);
 }
 
-.bc-dashboard {
-  min-height: 480px;
-  padding: 20px 0 48px;
-}
-
 .bc-page-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 24px;
-  margin-bottom: 36px;
+  margin-bottom: 18px;
 }
 
 .bc-page-header h1 {
@@ -267,13 +262,9 @@ main.container:has(> .bc-dashboard) {
 }
 
 @media (max-width: 600px) {
-  .bc-dashboard {
-    padding-top: 8px;
-  }
-
   .bc-page-header {
     flex-wrap: wrap;
-    margin-bottom: 24px;
+    margin-bottom: 18px;
   }
 
   .bc-dashboard-controls {

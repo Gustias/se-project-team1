@@ -1,0 +1,327 @@
+.bc-search-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.bc-theme.bc-search-page .bc-page-heading {
+  margin-bottom: 0;
+}
+
+.bc-search-form {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.bc-search-input-wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.bc-search-input-wrapper > svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--bc-text-secondary);
+  pointer-events: none;
+}
+
+.bc-search-page .bc-search-input-wrapper .bc-input {
+  height: 100%;
+  padding-left: 44px;
+}
+
+.bc-search-form .bc-button {
+  min-width: 120px;
+}
+
+@media (max-width: 600px) {
+  .bc-search-form {
+    flex-direction: column;
+  }
+
+  .bc-search-form .bc-button {
+    width: 100%;
+  }
+}
+
+/* Search results grid */
+
+.bc-search-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+/* Book cards */
+
+.bc-search-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-surface);
+  box-shadow: var(--bc-shadow-sm);
+  transition:
+    border-color var(--bc-transition),
+    box-shadow var(--bc-transition);
+}
+
+.bc-search-card:hover {
+  border-color: var(--bc-primary-border-active);
+  box-shadow: var(--bc-shadow-md);
+}
+
+.bc-search-card-cover {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  padding: 12px;
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-bg);
+  text-decoration: none;
+}
+
+.bc-search-card-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity var(--bc-transition);
+}
+
+.bc-search-card-cover:hover img {
+  opacity: 0.85;
+}
+
+.bc-search-card-no-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+}
+
+.bc-search-card-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  padding-top: 14px;
+}
+
+.bc-search-card-info h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.bc-search-card-info h2 a:hover {
+  color: var(--bc-primary);
+}
+
+.bc-search-card-author {
+  margin: 0 0 6px;
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.bc-search-card-year {
+  margin: 0 0 8px;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+}
+
+.bc-search-card-view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  margin-top: auto;
+  padding: 8px 12px;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-sm);
+  background: var(--bc-surface);
+  color: var(--bc-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background var(--bc-transition);
+}
+
+.bc-search-card-view:hover {
+  background: var(--bc-primary-soft);
+}
+
+@media (max-width: 520px) {
+  .bc-search-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Reading status and library actions */
+
+.bc-search-card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.bc-search-card-actions .bc-select {
+  width: 100%;
+  align-items: center;
+}
+
+.bc-search-card-actions .bc-select-label {
+  width: 100%;
+  text-align: center;
+}
+
+.bc-search-card-actions .bc-select-trigger {
+  position: relative;
+  width: 100%;
+  justify-content: center;
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+.bc-search-card-actions .bc-select-chevron {
+  position: absolute;
+  right: 12px;
+  margin-left: 0;
+}
+
+.bc-search-card-actions .bc-select-menu {
+  width: 100%;
+}
+
+.bc-search-card-actions .bc-select-option {
+  position: relative;
+  justify-content: center;
+  padding-left: 28px;
+  padding-right: 28px;
+}
+
+.bc-search-card-actions .bc-select-check {
+  position: absolute;
+  right: 10px;
+  margin-left: 0;
+}
+
+.bc-search-card-actions .bc-button {
+  width: 100%;
+}
+
+/* Book rating */
+
+.bc-search-card-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--bc-border);
+}
+
+.bc-search-card-rating-label {
+  margin: 0;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.bc-search-card-stars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.bc-search-card-stars button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border: none;
+  background: transparent;
+  color: #c49a48;
+  transition: transform var(--bc-transition);
+}
+
+.bc-search-card-stars button:hover:not(:disabled) {
+  transform: scale(1.12);
+}
+
+.bc-search-card-stars button:disabled {
+  cursor: default;
+}
+
+.bc-search-card-rating .bc-button {
+  width: 100%;
+}
+
+.bc-search-card .bc-success-message,
+.bc-search-card .bc-error-message {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+/* Guest actions */
+
+.bc-search-card-guest {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.bc-search-card-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  text-align: center;
+  transition: color var(--bc-transition);
+}
+
+.bc-search-card-login:hover {
+  color: var(--bc-primary);
+  text-decoration: underline;
+}
+
+/* Search results and loading states */
+
+.bc-search-results-count {
+  margin: 0;
+  color: var(--bc-text-secondary);
+  font-size: 13px;
+}
+
+.bc-search-results-count strong {
+  color: var(--bc-text);
+  font-weight: 600;
+}
+
+.bc-search-skeleton {
+  gap: 12px;
+}
+
+.bc-search-skeleton:hover {
+  border-color: var(--bc-border);
+  box-shadow: var(--bc-shadow-sm);
+}

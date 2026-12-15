@@ -127,7 +127,12 @@ function App() {
           <Routes>
             <Route
               path="/"
-              element={<BookSearch />}
+              element={
+                <BookSearch
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
             />
 
             <Route

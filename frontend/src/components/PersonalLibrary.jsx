@@ -417,7 +417,7 @@ function PersonalLibrary() {
 
   return (
     <div className="bc-theme bc-library-page">
-      <header className="bc-library-header">
+      <header className="bc-library-header bc-page-heading">
         <div>
           <h1>My Library</h1>
           <p>Manage your books and keep track of your reading journey.</p>

@@ -1,8 +1,36 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { client } from "../api/index.js";
+import {
+  BookOpen,
+  Bookmark,
+  CheckCircle,
+  Check,
+  Star,
+  LogIn,
+} from "lucide-react";
+import Button from "./ui/Button.jsx";
+import Select from "./ui/Select.jsx";
 
-function BookCard({ book }) {
+const readingStatusOptions = [
+  {
+    value: "WantToRead",
+    label: "Want to read",
+    icon: Bookmark,
+  },
+  {
+    value: "Reading",
+    label: "Currently reading",
+    icon: BookOpen,
+  },
+  {
+    value: "Read",
+    label: "Read",
+    icon: CheckCircle,
+  },
+];
+
+function BookCard({ book, user, loadingUser }) {
   const location = useLocation();
   const searchPath = location.pathname + location.search;
 
@@ -54,23 +82,30 @@ function BookCard({ book }) {
       setSavedStatus(status);
       setMessage("Book added to your list!");
     } catch (err) {
-      setError(err.message || "Couldn't add this book.");
+      if (
+        err.message ===
+        "Reading progress for this user and book already exists."
+      ) {
+        setError(
+          "This book is already in your library. You can update its reading status there.",
+        );
+      } else {
+        setError(err.message || "Couldn't add this book.");
+      }
     } finally {
       setSaving(false);
     }
   }
 
-  async function handleStatusChange(event) {
-    const newStatus = event.target.value;
-
-    if (!readingProgressId) {
-      setStatus(newStatus);
-      return;
-    }
-
-    const previousStatus = status;
-
+  function handleStatusChange(newStatus) {
     setStatus(newStatus);
+    setMessage("");
+    setError("");
+  }
+
+  async function handleSaveStatus() {
+    if (!readingProgressId || status === savedStatus) return;
+
     setSaving(true);
     setMessage("");
     setError("");
@@ -79,13 +114,12 @@ function BookCard({ book }) {
       await client.updateReadingProgress(readingProgressId, {
         progress: 0,
         lastChapterRead: null,
-        status: statusValues[newStatus],
+        status: statusValues[status],
       });
 
-      setSavedStatus(newStatus);
+      setSavedStatus(status);
       setMessage("Reading status updated!");
     } catch (err) {
-      setStatus(previousStatus);
       setError(err.message || "Could not update reading status.");
     } finally {
       setSaving(false);
@@ -114,9 +148,9 @@ function BookCard({ book }) {
   }
 
   return (
-    <article className="book-card">
+    <article className="bc-search-card">
       <Link
-        className="book-cover-link"
+        className="bc-search-card-cover"
         to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
         state={{ book, searchPath }}
         aria-label={`View details for ${book.title}`}
@@ -129,11 +163,14 @@ function BookCard({ book }) {
             onError={() => setImgFailed(true)}
           />
         ) : (
-          <div className="no-cover">No cover</div>
+          <div className="bc-search-card-no-cover">
+            <BookOpen size={40} strokeWidth={1.3} aria-hidden="true" />
+            <span>No cover available</span>
+          </div>
         )}
       </Link>
 
-      <div className="info">
+      <div className="bc-search-card-info">
         <h2>
           <Link
             className="book-link"
@@ -144,55 +181,75 @@ function BookCard({ book }) {
           </Link>
         </h2>
 
-        <p>{book.author || "Unknown author"}</p>
+        <p className="bc-search-card-author">
+          {book.author || "Unknown author"}
+        </p>
 
         {book.year && (
-          <p className="meta">First published: {book.year}</p>
+          <p className="bc-search-card-year">First published: {book.year}</p>
         )}
 
         <Link
-          className="view-editions-btn"
+          className="bc-search-card-view"
           to={`/books/${encodeURIComponent(client.toWorkId(book.externalId))}`}
           state={{ book, searchPath }}
         >
           View book
         </Link>
 
-        <div className="reading-list">
-          <label>
-            Reading status:
-            <select
-              value={status}
-              onChange={handleStatusChange}
-              disabled={saving}
-            >
-              <option value="WantToRead">Want to read</option>
-              <option value="Reading">Currently reading</option>
-              <option value="Read">Read</option>
-            </select>
-          </label>
+        {!loadingUser &&
+          (user ? (
+            <div className="bc-search-card-actions">
+              <Select
+                label="Reading status"
+                value={status}
+                options={readingStatusOptions}
+                onChange={handleStatusChange}
+                disabled={saving}
+              />
 
-          <button
-            type="button"
-            onClick={handleAddToList}
-            disabled={saving || readingProgressId !== null}
-          >
-            {readingProgressId
-              ? "Added to my list"
-              : saving
-                ? "Adding..."
-                : "Add to my list"}
-          </button>
+              <Button
+                size="sm"
+                icon={Check}
+                onClick={readingProgressId ? handleSaveStatus : handleAddToList}
+                loading={saving}
+                disabled={readingProgressId !== null && status === savedStatus}
+              >
+                {saving
+                  ? "Saving..."
+                  : !readingProgressId
+                    ? "Add to my library"
+                    : status !== savedStatus
+                      ? "Save changes"
+                      : "Saved"}
+              </Button>
 
-          {message && <p>{message}</p>}
-          {error && <p className="error">{error}</p>}
-        </div>
+              {message && (
+                <p className="bc-success-message" role="status">
+                  {message}
+                </p>
+              )}
 
-        {savedStatus === "Read" && savedBookId && (
-          <div className="book-rating">
-            <p>Rate this book:</p>
+              {error && (
+                <p className="bc-error-message" role="alert">
+                  {error}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="bc-search-card-guest">
+              <Link className="bc-search-card-login" to="/login">
+                <LogIn size={15} aria-hidden="true" />
+                Log in to add to library
+              </Link>
+            </div>
+          ))}
 
-            <div className="rating-stars">
+        {!loadingUser && user && savedStatus === "Read" && savedBookId && (
+          <div className="bc-search-card-rating">
+            <p className="bc-search-card-rating-label">Rate this book</p>
+
+            <div className="bc-search-card-stars">
               {[1, 2, 3, 4, 5].map((value) => (
                 <button
                   key={value}
@@ -202,25 +259,41 @@ function BookCard({ book }) {
                   onClick={() => setRating(value)}
                   disabled={ratingSaving || Boolean(ratingMessage)}
                 >
-                  {value <= rating ? "★" : "☆"}
+                  <Star
+                    size={22}
+                    strokeWidth={1.6}
+                    fill={value <= rating ? "currentColor" : "none"}
+                    aria-hidden="true"
+                  />
                 </button>
               ))}
             </div>
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleSaveRating}
-              disabled={
-                rating === 0 ||
-                ratingSaving ||
-                Boolean(ratingMessage)
-              }
+              loading={ratingSaving}
+              disabled={rating === 0 || Boolean(ratingMessage)}
             >
-              {ratingSaving ? "Saving..." : "Save rating"}
-            </button>
+              {ratingMessage
+                ? "Rating saved"
+                : ratingSaving
+                  ? "Saving..."
+                  : "Save rating"}
+            </Button>
 
-            {ratingMessage && <p>{ratingMessage}</p>}
-            {ratingError && <p className="error">{ratingError}</p>}
+            {ratingMessage && (
+              <p className="bc-success-message" role="status">
+                {ratingMessage}
+              </p>
+            )}
+
+            {ratingError && (
+              <p className="bc-error-message" role="alert">
+                {ratingError}
+              </p>
+            )}
           </div>
         )}
       </div>

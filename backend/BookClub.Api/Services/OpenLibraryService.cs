@@ -102,7 +102,7 @@ public class OpenLibraryService
         }
 
         return docs
-            .Take(30)
+            .Take(50)
             .Select(book =>
             {
                 var (isbn10, isbn13) =
