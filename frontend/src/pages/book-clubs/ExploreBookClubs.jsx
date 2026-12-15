@@ -2,8 +2,6 @@
 import { useEffect, useState } from "react";
 import {
   Search,
-  Users,
-  Check,
   ChevronLeft,
   ChevronRight,
   AlertCircle,
