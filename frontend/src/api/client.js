@@ -267,11 +267,12 @@ export async function getReadingSummary(from, to){
   return handle(response);
 }
 
-export async function getRatingList(){
+export async function getRatingList(signal){
   const response = await fetch(
     `${BASE_URL}/api/book-ratings/list`,
     {
       credentials: "include",
+      signal,
     });
 
   return handle(response);
@@ -308,15 +309,6 @@ export async function getWorkEditions(
   const data = await handle(response);
 
   return { total: data.total, editions: data.items };
-}
-
-export async function getReadingList(status, signal) {
-  const response = await fetch(
-    `${BASE_URL}/api/reading-progress?status=${status}`,
-    { credentials: "include", signal },
-  );
-
-  return handle(response);
 }
 
 export async function getPersonalLibrary(signal) {

@@ -1,6 +1,7 @@
 
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
+  Navigate,
   Route,
   Routes,
   useNavigate,
@@ -27,10 +28,6 @@ const Login = lazy(() =>
 
 const Register = lazy(() =>
   import("./components/Register.jsx")
-);
-
-const CurrentlyReading = lazy(() =>
-  import("./components/CurrentlyReading.jsx")
 );
 
 const PersonalLibrary = lazy(() =>
@@ -166,7 +163,9 @@ function App() {
 
             <Route
               path="/reading"
-              element={<CurrentlyReading />}
+              element={
+                <Navigate to="/library?status=reading" replace />
+              }
             />
 
             <Route
