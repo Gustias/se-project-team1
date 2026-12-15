@@ -1,4 +1,4 @@
-﻿
+
 using BookClub.Api.DTOs;
 using BookClub.Api.Extensions;
 using BookClub.Api.Services;
