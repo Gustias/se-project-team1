@@ -43,10 +43,14 @@ function LibraryRow({
   ratingsError,
   updating,
   removing,
+  ratingSaving,
   onStatusChange,
   onRemove,
+  onRate,
 }) {
   const [imgFailed, setImgFailed] = useState(false);
+  const [selectedRating, setSelectedRating] = useState(0);
+  const [hoveredRating, setHoveredRating] = useState(0);
 
   const coverUrl = item.isbn13
     ? `https://covers.openlibrary.org/b/isbn/${item.isbn13}-M.jpg?default=false`
@@ -103,7 +107,7 @@ function LibraryRow({
               label="Reading status"
               value={item.status}
               options={readingStatusOptions}
-              disabled={updating || removing}
+              disabled={updating || removing || ratingSaving}
               onChange={(status) => onStatusChange(item, status)}
             />
           </div>
@@ -171,7 +175,45 @@ function LibraryRow({
                   <span className="bc-library-rating-value">{rating}/5</span>
                 </div>
               ) : (
-                <span className="bc-library-rating-empty">Not rated yet</span>
+                <div className="bc-library-rating-editor">
+                  <div
+                    className="bc-library-rating-stars"
+                    onMouseLeave={() => setHoveredRating(0)}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        className="bc-library-rating-button"
+                        aria-label={`Rate ${star} out of 5 stars`}
+                        aria-pressed={selectedRating === star}
+                        disabled={ratingSaving || updating || removing}
+                        onMouseEnter={() => setHoveredRating(star)}
+                        onClick={() => setSelectedRating(star)}
+                      >
+                        <Star
+                          size={20}
+                          className={
+                            star <= (hoveredRating || selectedRating)
+                              ? "is-filled"
+                              : ""
+                          }
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ))}
+                  </div>
+
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={ratingSaving}
+                    disabled={!selectedRating || updating || removing}
+                    onClick={() => onRate(item, selectedRating)}
+                  >
+                    {ratingSaving ? "Saving..." : "Save rating"}
+                  </Button>
+                </div>
               )}
             </div>
           )}
@@ -201,7 +243,7 @@ function LibraryRow({
           size="sm"
           icon={Trash2}
           loading={removing}
-          disabled={updating}
+          disabled={updating || ratingSaving}
           onClick={() => onRemove(item)}
         >
           {removing ? "Removing..." : "Remove"}
@@ -256,6 +298,7 @@ function PersonalLibrary() {
 
   const [ratings, setRatings] = useState([]);
   const [ratingsError, setRatingsError] = useState(false);
+  const [ratingSavingIds, setRatingSavingIds] = useState(new Set());
 
   const [activeFilter, setActiveFilter] = useState("all");
 
@@ -380,6 +423,41 @@ function PersonalLibrary() {
       setRemovingId(null);
     }
   }
+
+  async function handleRate(item, rating) {
+  setRatingSavingIds((currentIds) =>
+    new Set(currentIds).add(item.id)
+  );
+
+  setActionError("");
+
+  try {
+    await client.createBookRating({
+      bookId: item.bookId,
+      rating,
+    });
+
+    setRatings((currentRatings) => [
+      ...currentRatings.filter(
+        (entry) => entry.bookId !== item.bookId
+      ),
+      {
+        bookId: item.bookId,
+        rating,
+      },
+    ]);
+  } catch (err) {
+    setActionError(
+      err.message || "Could not save your rating."
+    );
+  } finally {
+    setRatingSavingIds((currentIds) => {
+      const nextIds = new Set(currentIds);
+      nextIds.delete(item.id);
+      return nextIds;
+    });
+  }
+}
 
   const ratingsByBookId = new Map(
     ratings.map((entry) => [entry.bookId, entry.rating]),
@@ -546,8 +624,10 @@ function PersonalLibrary() {
                       ratingsError={ratingsError}
                       updating={updatingId === item.id}
                       removing={removingId === item.id}
+                      ratingSaving={ratingSavingIds.has(item.id)}
                       onStatusChange={handleStatusChange}
                       onRemove={handleRemove}
+                      onRate={handleRate}
                     />
                   ))}
                 </ul>
