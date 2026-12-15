@@ -1,6 +1,7 @@
 
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
+  Navigate,
   Route,
   Routes,
   useNavigate,
@@ -158,6 +159,13 @@ function App() {
             <Route
               path="/library"
               element={<PersonalLibrary />}
+            />
+
+            <Route
+              path="/reading"
+              element={
+                <Navigate to="/library?status=reading" replace />
+              }
             />
 
             <Route

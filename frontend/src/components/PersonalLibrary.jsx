@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { client } from "../api/index.js";
 import { ReadingStatus } from "../constants/readingStatus.js";
 import {
@@ -246,6 +246,7 @@ function LibrarySkeleton() {
 
 function PersonalLibrary() {
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [user, setUser] = useState(null);
   const [items, setItems] = useState([]);
@@ -257,7 +258,32 @@ function PersonalLibrary() {
   const [ratings, setRatings] = useState([]);
   const [ratingsError, setRatingsError] = useState(false);
 
-  const [activeFilter, setActiveFilter] = useState("all");
+  const statusParam = searchParams.get("status");
+
+  const activeFilter =
+    statusParam === "reading"
+      ? ReadingStatus.Reading
+      : statusParam === "read"
+        ? ReadingStatus.Read
+        : statusParam === "want-to-read"
+          ? ReadingStatus.WantToRead
+          : "all";
+
+  function setActiveFilter(filter) {
+    const params = new URLSearchParams(searchParams);
+
+    if (filter === ReadingStatus.Reading) {
+      params.set("status", "reading");
+    } else if (filter === ReadingStatus.Read) {
+      params.set("status", "read");
+    } else if (filter === ReadingStatus.WantToRead) {
+      params.set("status", "want-to-read");
+    } else {
+      params.delete("status");
+    }
+
+    setSearchParams(params);
+  }
 
   const [updatingId, setUpdatingId] = useState(null);
   const [removingId, setRemovingId] = useState(null);
