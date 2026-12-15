@@ -397,11 +397,25 @@
 
 /* Reading progress bar */
 
-.bc-reading-progress .reading-progress-summary {
-  margin: 0 0 12px;
+.bc-reading-progress .bc-progress-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.bc-reading-progress .bc-progress-value {
   color: var(--bc-primary);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 36px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -1px;
+}
+
+.bc-reading-progress .reading-progress-summary {
+  margin: 0;
+  color: var(--bc-text-secondary);
+  font-size: 14px;
 }
 
 .bc-reading-progress .reading-progress-bar {
@@ -506,4 +520,20 @@
 .bc-reading-progress .reading-progress-panel .bc-success-message,
 .bc-reading-progress .reading-progress-panel .bc-error-message {
   margin-top: 16px;
+}
+
+/* Reading progress loading state */
+
+.bc-reading-progress .bc-progress-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bc-reading-progress .bc-edition-skeleton-cover {
+  align-self: center;
+}
+
+.bc-reading-progress .bc-empty-state__action a {
+  text-decoration: none;
 }
