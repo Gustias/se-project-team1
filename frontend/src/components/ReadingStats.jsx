@@ -1,16 +1,26 @@
 import { useEffect, useState } from "react";
-import {
-  getRatingList,
-  getReadingSummary,
-} from "../api/client.js";
+import { getRatingList, getReadingSummary } from "../api/client.js";
 import {
   Bar,
   BarChart,
   CartesianGrid,
+  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import {
+  CalendarDays,
+  BookOpen,
+  BookMarked,
+  ChartNoAxesColumnIncreasing,
+  Star,
+  AlertCircle,
+} from "lucide-react";
+import Button from "../components/ui/Button.jsx";
+import Skeleton from "../components/ui/Skeleton.jsx";
+import EmptyState from "../components/ui/EmptyState.jsx";
+import "./ReadingStats.css";
 
 function toIso(date) {
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -40,9 +50,7 @@ function fillDays(days, from, to) {
   while (current <= end) {
     const date = toIso(current);
 
-    const matchingDay = days.find(
-      (day) => day.date === date,
-    );
+    const matchingDay = days.find((day) => day.date === date);
 
     result.push({
       date,
@@ -61,27 +69,16 @@ function fillMonths(days, from, to) {
   const fromParts = from.split("-");
   const toParts = to.split("-");
 
-  const current = new Date(
-    Number(fromParts[0]),
-    Number(fromParts[1]) - 1,
-    1,
-  );
+  const current = new Date(Number(fromParts[0]), Number(fromParts[1]) - 1, 1);
 
-  const end = new Date(
-    Number(toParts[0]),
-    Number(toParts[1]) - 1,
-    1,
-  );
+  const end = new Date(Number(toParts[0]), Number(toParts[1]) - 1, 1);
 
   while (current <= end) {
     const month = toIso(current).slice(0, 7);
 
     const pagesRead = days
       .filter((day) => day.date.startsWith(month))
-      .reduce(
-        (total, day) => total + day.pagesRead,
-        0,
-      );
+      .reduce((total, day) => total + day.pagesRead, 0);
 
     result.push({
       date: month,
@@ -158,15 +155,78 @@ function getLowestRatedBook(ratingList) {
   return lowest;
 }
 
+function StatCard({ label, value, icon: Icon }) {
+  return (
+    <article className="bc-stat-card">
+      <div className="bc-stat-card-header">
+        <span>{label}</span>
+
+        <div className="bc-stat-icon">
+          <Icon size={20} aria-hidden="true" />
+        </div>
+      </div>
+
+      <strong className="bc-stat-value">{value}</strong>
+    </article>
+  );
+}
+
+function RatingCard({ label, book }) {
+  return (
+    <article className="bc-stat-rating-card">
+      <span className="bc-stat-rating-label">{label}</span>
+
+      <h3>{book.title}</h3>
+
+      {book.author && <p>{book.author}</p>}
+
+      <div
+        className="bc-stat-stars"
+        aria-label={`${book.rating} out of 5 stars`}
+      >
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            size={18}
+            className={star <= book.rating ? "filled" : ""}
+            aria-hidden="true"
+          />
+        ))}
+
+        <span>{book.rating}/5</span>
+      </div>
+    </article>
+  );
+}
+
+function StatsSkeleton() {
+  return (
+    <div role="status" aria-label="Loading statistics">
+      <div className="bc-stats-grid">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div className="bc-stat-card" key={index}>
+            <Skeleton width="70%" height={16} />
+            <Skeleton width="80px" height={36} />
+          </div>
+        ))}
+      </div>
+
+      <div className="bc-stats-chart">
+        <Skeleton width="160px" height={22} />
+        <Skeleton width="220px" height={14} />
+        <Skeleton height={250} />
+      </div>
+    </div>
+  );
+}
+
 export default function ReadingStats() {
   const [range, setRange] = useState("month");
 
   const [days, setDays] = useState([]);
   const [daysRead, setDaysRead] = useState(0);
-  const [totalBooksRead, setTotalBooksRead] =
-    useState(0);
-  const [totalPagesRead, setTotalPagesRead] =
-    useState(0);
+  const [totalBooksRead, setTotalBooksRead] = useState(0);
+  const [totalPagesRead, setTotalPagesRead] = useState(0);
 
   const [ratingList, setRatingList] = useState([]);
 
@@ -185,10 +245,7 @@ export default function ReadingStats() {
         }
       } catch (err) {
         if (!cancelled) {
-          console.error(
-            "Could not load ratings:",
-            err,
-          );
+          console.error("Could not load ratings:", err);
         }
       }
     }
@@ -210,10 +267,7 @@ export default function ReadingStats() {
       const { from, to } = getRange(range);
 
       try {
-        const data = await getReadingSummary(
-          from,
-          to,
-        );
+        const data = await getReadingSummary(from, to);
 
         if (cancelled) {
           return;
@@ -224,13 +278,7 @@ export default function ReadingStats() {
         setTotalPagesRead(data.totalPages);
 
         if (range === "month") {
-          setDays(
-            fillDays(
-              data.days,
-              from,
-              to,
-            ),
-          );
+          setDays(fillDays(data.days, from, to));
 
           return;
         }
@@ -241,32 +289,17 @@ export default function ReadingStats() {
         }
 
         if (range === "year") {
-          setDays(
-            fillMonths(
-              data.days,
-              from,
-              to,
-            ),
-          );
+          setDays(fillMonths(data.days, from, to));
 
           return;
         }
 
         // All time starts from the first month
         // that actually has reading activity.
-        setDays(
-          fillMonths(
-            data.days,
-            data.days[0].date,
-            to,
-          ),
-        );
+        setDays(fillMonths(data.days, data.days[0].date, to));
       } catch (err) {
         if (!cancelled) {
-          setError(
-            err.message ||
-              "Could not load reading statistics.",
-          );
+          setError(err.message || "Could not load reading statistics.");
         }
       } finally {
         if (!cancelled) {
@@ -283,162 +316,216 @@ export default function ReadingStats() {
   }, [range]);
 
   const averagePagesPerReadingDay =
-    daysRead > 0
-      ? Math.round(totalPagesRead / daysRead)
-      : 0;
+    daysRead > 0 ? Math.round(totalPagesRead / daysRead) : 0;
 
-  const highestRatedBook =
-    getHighestRatedBook(ratingList);
+  const highestRatedBook = getHighestRatedBook(ratingList);
 
-  const lowestRatedBook =
-    getLowestRatedBook(ratingList);
+  const lowestRatedBook = getLowestRatedBook(ratingList);
+
+  const allRatingsEqual =
+    ratingList.length > 1 &&
+    highestRatedBook?.rating === lowestRatedBook?.rating;
+
+  const rangeOptions = [
+    { value: "month", label: "Last 30 days" },
+    { value: "year", label: "Last year" },
+    { value: "all", label: "All time" },
+  ];
 
   return (
-    <>
-      <h1>Reading stats</h1>
+    <section className="bc-theme bc-stats-page">
+      <header className="bc-page-heading">
+        <h1>Reading statistics</h1>
+        <p>Track your reading habits and achievements.</p>
+      </header>
 
-      <div>
-        <button
-          type="button"
-          onClick={() => setRange("month")}
-          disabled={range === "month"}
-        >
-          Last 30 days
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setRange("year")}
-          disabled={range === "year"}
-        >
-          Last 1 year
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setRange("all")}
-          disabled={range === "all"}
-        >
-          All
-        </button>
+      <div
+        className="bc-stats-filters"
+        aria-label="Statistics period"
+        role="group"
+      >
+        {rangeOptions.map((option) => (
+          <Button
+            key={option.value}
+            variant={range === option.value ? "primary" : "secondary"}
+            size="sm"
+            aria-pressed={range === option.value}
+            onClick={() => setRange(option.value)}
+          >
+            {option.label}
+          </Button>
+        ))}
       </div>
 
       {loading ? (
-        <p>Loading...</p>
+        <StatsSkeleton />
       ) : error ? (
-        <p className="error">{error}</p>
-      ) : daysRead > 0 ? (
+        <div className="bc-stats-state">
+          <EmptyState
+            icon={AlertCircle}
+            title="Could not load statistics"
+            description={error}
+          />
+        </div>
+      ) : (
         <>
-          <div className="stats-grid">
-            <h4 className="stats-card">
-              Days read: {daysRead}
-            </h4>
+          <div className="bc-stats-grid">
+            <StatCard label="Days read" value={daysRead} icon={CalendarDays} />
 
-            <h4 className="stats-card">
-              Books with activity: {totalBooksRead}
-            </h4>
+            <StatCard
+              label="Books with activity"
+              value={totalBooksRead}
+              icon={BookOpen}
+            />
 
-            <h4 className="stats-card">
-              Pages read: {totalPagesRead}
-            </h4>
+            <StatCard
+              label="Pages read"
+              value={totalPagesRead}
+              icon={BookMarked}
+            />
 
-            <h4 className="stats-card">
-              Average pages per reading day:{" "}
-              {averagePagesPerReadingDay}
-            </h4>
-
-            {ratingList.length === 1 ? (
-              <h4 className="stats-card centered-card">
-                Only rated book:{" "}
-                {ratingList[0].title} (
-                {ratingList[0].rating}/5)
-              </h4>
-            ) : ratingList.length > 1 ? (
-              <>
-                <h4 className="stats-card">
-                  Highest rated book (all time):{" "}
-                  {highestRatedBook?.title} (
-                  {highestRatedBook?.rating}/5)
-                </h4>
-
-                <h4 className="stats-card">
-                  Lowest rated book (all time):{" "}
-                  {lowestRatedBook?.title} (
-                  {lowestRatedBook?.rating}/5)
-                </h4>
-              </>
-            ) : (
-              <h4 className="stats-card centered-card">
-                No ratings yet
-              </h4>
-            )}
+            <StatCard
+              label="Average pages per reading day"
+              value={averagePagesPerReadingDay}
+              icon={ChartNoAxesColumnIncreasing}
+            />
           </div>
 
-          <br />
+          <section className="bc-stats-chart">
+            <header>
+              <h2>Reading activity</h2>
+              <p>Pages read over the selected period.</p>
+            </header>
 
-          <BarChart
-            width={1000}
-            height={400}
-            data={days}
-          >
-            <CartesianGrid stroke="#484848" />
+            {daysRead > 0 ? (
+              <div className="bc-stats-chart-container">
+                <ResponsiveContainer width="100%" height={250}>
+                  <BarChart
+                    data={days}
+                    margin={{
+                      top: 12,
+                      right: 12,
+                      left: 0,
+                      bottom: 8,
+                    }}
+                  >
+                    <CartesianGrid
+                      stroke="#e4e7e1"
+                      strokeDasharray="3 3"
+                      vertical={false}
+                    />
 
-            <XAxis
-              dataKey="date"
-              interval={
-                range === "month"
-                  ? 0
-                  : "preserveStartEnd"
-              }
-              tickFormatter={(date) =>
-                range === "month"
-                  ? Number(date.slice(8))
-                  : date
-              }
-            />
+                    <XAxis
+                      dataKey="date"
+                      tick={{
+                        fontSize: 12,
+                        fill: "#70766f",
+                      }}
+                      tickLine={false}
+                      axisLine={false}
+                      minTickGap={16}
+                      tickFormatter={(date) =>
+                        range === "month"
+                          ? new Date(`${date}T00:00:00`).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "short",
+                                day: "numeric",
+                              },
+                            )
+                          : new Date(`${date}-01T00:00:00`).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "short",
+                                year: "numeric",
+                              },
+                            )
+                      }
+                    />
 
-            <YAxis
-              allowDecimals={false}
-            />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{
+                        fontSize: 12,
+                        fill: "#70766f",
+                      }}
+                      tickLine={false}
+                      axisLine={false}
+                      width={45}
+                    />
 
-            <Tooltip />
+                    <Tooltip
+                      cursor={{ fill: "#e8eee9" }}
+                      contentStyle={{
+                        borderRadius: "8px",
+                        border: "1px solid #dedfd9",
+                        fontSize: "13px",
+                      }}
+                    />
 
-            <Bar
-              name="Pages"
-              dataKey="pagesRead"
-              fill="#303030"
-            />
-          </BarChart>
+                    <Bar
+                      name="Pages read"
+                      dataKey="pagesRead"
+                      fill="#527568"
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={40}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            ) : (
+              <EmptyState
+                icon={BookOpen}
+                title="No reading activity found"
+                description="There is no reading activity for the selected period."
+              />
+            )}
+          </section>
+
+          <section className="bc-stats-ratings">
+            <header>
+              <h2>Book ratings</h2>
+              <p>Your book ratings across all time.</p>
+            </header>
+
+            {ratingList.length === 0 ? (
+              <div className="bc-stats-state">
+                <EmptyState
+                  icon={Star}
+                  title="No ratings yet"
+                  description="Rate books you have finished to see your ratings here."
+                />
+              </div>
+            ) : (
+              <div className="bc-stats-ratings-grid">
+                {ratingList.length === 1 ? (
+                  <RatingCard label="Only rated book" book={ratingList[0]} />
+                ) : allRatingsEqual ? (
+                  <RatingCard
+                    label="All books rated equally"
+                    book={{
+                      title: "All your rated books have the same rating.",
+                      rating: highestRatedBook.rating,
+                    }}
+                  />
+                ) : (
+                  <>
+                    <RatingCard
+                      label="Highest rated book"
+                      book={highestRatedBook}
+                    />
+
+                    <RatingCard
+                      label="Lowest rated book"
+                      book={lowestRatedBook}
+                    />
+                  </>
+                )}
+              </div>
+            )}
+          </section>
         </>
-      ) : (
-        <div>
-          <h4>No reading activity found.</h4>
-
-          {ratingList.length === 1 && (
-            <p>
-              Only rated book:{" "}
-              {ratingList[0].title} (
-              {ratingList[0].rating}/5)
-            </p>
-          )}
-
-          {ratingList.length > 1 && (
-            <>
-              <p>
-                Highest rated book (all time):{" "}
-                {highestRatedBook?.title} (
-                {highestRatedBook?.rating}/5)
-              </p>
-
-              <p>
-                Lowest rated book (all time):{" "}
-                {lowestRatedBook?.title} (
-                {lowestRatedBook?.rating}/5)
-              </p>
-            </>
-          )}
-        </div>
       )}
-    </>
+    </section>
   );
 }
