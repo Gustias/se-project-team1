@@ -537,3 +537,11 @@
 .bc-reading-progress .bc-empty-state__action a {
   text-decoration: none;
 }
+
+/* Edition loading skeleton */
+
+.bc-edition-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
