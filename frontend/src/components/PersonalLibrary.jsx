@@ -420,7 +420,7 @@ function PersonalLibrary() {
       <header className="bc-library-header bc-page-heading">
         <div>
           <h1>My Library</h1>
-          <p>Manage your books and keep track of your reading journey.</p>
+          <p>All your books in one place.</p>
         </div>
 
         <Link to="/" className="bc-library-find-books">

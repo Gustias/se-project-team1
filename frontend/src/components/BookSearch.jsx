@@ -98,9 +98,7 @@ function BookSearch({ user, loadingUser }) {
     <section className="bc-theme bc-search-page">
       <header className="bc-page-heading">
         <h1>Discover books</h1>
-        <p>
-          Explore new books and discover your next favourite.
-        </p>
+        <p>Find your next favourite.</p>
       </header>
 
       <form className="bc-search-form" onSubmit={handleSearch}>
@@ -134,7 +132,7 @@ function BookSearch({ user, loadingUser }) {
       ) : !searchedQuery ? (
         <EmptyState
           icon={BookOpen}
-          title="Start exploring"
+          title="Start your search"
           description="Search for books by title or author."
         />
       ) : books.length === 0 ? (

@@ -1,20 +1,20 @@
-
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-
 import {
-  BookOpen,
   Users,
   Search,
   RefreshCw,
   AlertCircle,
   Plus,
   Check,
+  LockKeyhole,
+  LogIn,
 } from "lucide-react";
 
 import { getMyBookClubs } from "../../api/bookClubs.js";
 import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
+import EmptyState from "../../components/ui/EmptyState.jsx";
 import CreateBookClubModal from "./CreateBookClubModal.jsx";
 import ExploreBookClubs from "./ExploreBookClubs.jsx";
 import ClubCard from "./ClubCard.jsx";
@@ -24,11 +24,7 @@ import "./BookClubs.css";
 
 function ClubListSkeleton() {
   return (
-    <div
-      className="bc-club-grid"
-      role="status"
-      aria-label="Loading book clubs"
-    >
+    <div className="bc-club-grid" role="status" aria-label="Loading book clubs">
       {[1, 2, 3].map((id) => (
         <div className="bc-club-card" key={id}>
           <div className="bc-card-artwork bc-card-artwork--loading">
@@ -49,10 +45,7 @@ function ClubListSkeleton() {
   );
 }
 
-export default function BookClubsPage({
-  user,
-  loadingUser,
-}) {
+export default function BookClubsPage({ user, loadingUser }) {
   const [activeTab, setActiveTab] = useState("mine");
   const [clubs, setClubs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -60,11 +53,9 @@ export default function BookClubsPage({
   const [query, setQuery] = useState("");
   const [retry, setRetry] = useState(0);
 
-  const [showCreateModal, setShowCreateModal] =
-    useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
 
-  const [successMessage, setSuccessMessage] =
-    useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
     if (loadingUser || !user) return;
@@ -76,9 +67,7 @@ export default function BookClubsPage({
       setError("");
 
       try {
-        const data = await getMyBookClubs(
-          controller.signal
-        );
+        const data = await getMyBookClubs(controller.signal);
 
         if (!controller.signal.aborted) {
           setClubs(data);
@@ -102,10 +91,7 @@ export default function BookClubsPage({
   useEffect(() => {
     if (!successMessage) return;
 
-    const timeout = setTimeout(
-      () => setSuccessMessage(""),
-      5000
-    );
+    const timeout = setTimeout(() => setSuccessMessage(""), 5000);
 
     return () => clearTimeout(timeout);
   }, [successMessage]);
@@ -118,7 +104,7 @@ export default function BookClubsPage({
         .filter(Boolean)
         .join(" ")
         .toLowerCase()
-        .includes(normalized)
+        .includes(normalized),
     );
   }, [clubs, query]);
 
@@ -151,17 +137,11 @@ export default function BookClubsPage({
       <header className="bc-page-header">
         <div>
           <h1>Book clubs</h1>
-
-          <p>
-            Find your next reading community.
-          </p>
+          <p>Find your community.</p>
         </div>
 
         {user && !loadingUser && (
-          <Button
-            icon={Plus}
-            onClick={() => setShowCreateModal(true)}
-          >
+          <Button icon={Plus} onClick={() => setShowCreateModal(true)}>
             Create club
           </Button>
         )}
@@ -177,43 +157,35 @@ export default function BookClubsPage({
       {loadingUser ? (
         <ClubListSkeleton />
       ) : !user ? (
-        <div className="bc-empty">
-          <BookOpen size={32} strokeWidth={1.4} />
-
-          <h3>Sign in to your account</h3>
-
-          <p>
-            Sign in to view and manage your book clubs.
-          </p>
-
-          <Link className="bc-text-link" to="/login">
-            Sign in
-          </Link>
-        </div>
+        <EmptyState
+          icon={LockKeyhole}
+          title="Discover the joy of reading together"
+          description="Log in to join book clubs, read reviews and connect with fellow readers."
+          action={
+            <Link
+              to="/login"
+              className="bc-button bc-button--primary bc-button--md"
+            >
+              <LogIn size={18} aria-hidden="true" />
+              Log in
+            </Link>
+          }
+        />
       ) : (
         <>
           <div className="bc-dashboard-controls">
-            <div
-              className="bc-tabs"
-              role="group"
-              aria-label="Book club views"
-            >
+            <div className="bc-tabs" role="group" aria-label="Book club views">
               <button
                 type="button"
                 aria-pressed={activeTab === "mine"}
                 className={`bc-tab ${
-                  activeTab === "mine"
-                    ? "bc-tab--active"
-                    : ""
+                  activeTab === "mine" ? "bc-tab--active" : ""
                 }`}
                 onClick={() => setActiveTab("mine")}
               >
                 My clubs
-
                 {!loading && !error && (
-                  <span className="bc-tab-count">
-                    {clubs.length}
-                  </span>
+                  <span className="bc-tab-count">{clubs.length}</span>
                 )}
               </button>
 
@@ -221,9 +193,7 @@ export default function BookClubsPage({
                 type="button"
                 aria-pressed={activeTab === "explore"}
                 className={`bc-tab ${
-                  activeTab === "explore"
-                    ? "bc-tab--active"
-                    : ""
+                  activeTab === "explore" ? "bc-tab--active" : ""
                 }`}
                 onClick={() => setActiveTab("explore")}
               >
@@ -240,18 +210,14 @@ export default function BookClubsPage({
                   placeholder="Find a club"
                   aria-label="Search your book clubs"
                   value={query}
-                  onChange={(event) =>
-                    setQuery(event.target.value)
-                  }
+                  onChange={(event) => setQuery(event.target.value)}
                 />
               </div>
             )}
           </div>
 
           {activeTab === "explore" ? (
-            <ExploreBookClubs
-              onJoined={handleClubJoined}
-            />
+            <ExploreBookClubs onJoined={handleClubJoined} />
           ) : (
             <>
               {!loading && !error && query.trim() && (
@@ -274,9 +240,7 @@ export default function BookClubsPage({
                     variant="secondary"
                     size="sm"
                     icon={RefreshCw}
-                    onClick={() =>
-                      setRetry((value) => value + 1)
-                    }
+                    onClick={() => setRetry((value) => value + 1)}
                   >
                     Try again
                   </Button>
@@ -287,10 +251,7 @@ export default function BookClubsPage({
 
                   <h3>No book clubs yet</h3>
 
-                  <p>
-                    Start a club or find a reading
-                    community to join.
-                  </p>
+                  <p>Start a club or find a reading community to join.</p>
 
                   <div className="bc-empty-actions">
                     <Button
@@ -326,10 +287,7 @@ export default function BookClubsPage({
               ) : (
                 <div className="bc-club-grid">
                   {filteredClubs.map((club) => (
-                    <ClubCard
-                      key={club.id}
-                      club={club}
-                    />
+                    <ClubCard key={club.id} club={club} />
                   ))}
                 </div>
               )}

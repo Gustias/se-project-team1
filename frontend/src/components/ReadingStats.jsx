@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { getRatingList, getReadingSummary } from "../api/client.js";
 import {
   Bar,
@@ -16,6 +17,8 @@ import {
   ChartNoAxesColumnIncreasing,
   Star,
   AlertCircle,
+  LockKeyhole,
+  LogIn,
 } from "lucide-react";
 import Button from "../components/ui/Button.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
@@ -220,7 +223,7 @@ function StatsSkeleton() {
   );
 }
 
-export default function ReadingStats() {
+export default function ReadingStats({ user, loadingUser }) {
   const [range, setRange] = useState("month");
 
   const [days, setDays] = useState([]);
@@ -234,6 +237,8 @@ export default function ReadingStats() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (loadingUser || !user) return;
+
     let cancelled = false;
 
     async function loadRatings() {
@@ -255,9 +260,11 @@ export default function ReadingStats() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [user, loadingUser]);
 
   useEffect(() => {
+    if (loadingUser || !user) return;
+
     let cancelled = false;
 
     async function loadStats() {
@@ -313,7 +320,7 @@ export default function ReadingStats() {
     return () => {
       cancelled = true;
     };
-  }, [range]);
+  }, [range, user, loadingUser]);
 
   const averagePagesPerReadingDay =
     daysRead > 0 ? Math.round(totalPagesRead / daysRead) : 0;
@@ -336,28 +343,48 @@ export default function ReadingStats() {
     <section className="bc-theme bc-stats-page">
       <header className="bc-page-heading">
         <h1>Reading statistics</h1>
-        <p>Track your reading habits and achievements.</p>
+        <p>Your reading journey in numbers.</p>
       </header>
+      {user && !loadingUser && (
+        <div
+          className="bc-stats-filters"
+          aria-label="Statistics period"
+          role="group"
+        >
+          {rangeOptions.map((option) => (
+            <Button
+              key={option.value}
+              variant={range === option.value ? "primary" : "secondary"}
+              size="sm"
+              aria-pressed={range === option.value}
+              onClick={() => setRange(option.value)}
+            >
+              {option.label}
+            </Button>
+          ))}
+        </div>
+      )}
 
-      <div
-        className="bc-stats-filters"
-        aria-label="Statistics period"
-        role="group"
-      >
-        {rangeOptions.map((option) => (
-          <Button
-            key={option.value}
-            variant={range === option.value ? "primary" : "secondary"}
-            size="sm"
-            aria-pressed={range === option.value}
-            onClick={() => setRange(option.value)}
-          >
-            {option.label}
-          </Button>
-        ))}
-      </div>
-
-      {loading ? (
+      {loadingUser ? (
+        <StatsSkeleton />
+      ) : !user ? (
+        <div className="bc-stats-state">
+          <EmptyState
+            icon={LockKeyhole}
+            title="Get to know your reading habits"
+            description="Log in to explore your reading statistics."
+            action={
+              <Link
+                to="/login"
+                className="bc-button bc-button--primary bc-button--md"
+              >
+                <LogIn size={18} aria-hidden="true" />
+                Log in
+              </Link>
+            }
+          />
+        </div>
+      ) : loading ? (
         <StatsSkeleton />
       ) : error ? (
         <div className="bc-stats-state">

@@ -157,7 +157,12 @@ function App() {
 
             <Route
               path="/stats"
-              element={<ReadingStats />}
+              element={
+                <ReadingStats
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
             />
 
             <Route
