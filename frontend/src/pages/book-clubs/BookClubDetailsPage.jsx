@@ -316,7 +316,8 @@ function ClubOverview({ club, isOwner }) {
         </>
       ) : (
         <ClubDiscussion
-          clubId={club.id}
+          key={`${club.id}-${club.bookId}`}
+          club={club}
           bookPath={getBookPath(club)}
         />
       )}
