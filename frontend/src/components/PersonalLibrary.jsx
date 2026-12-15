@@ -285,8 +285,8 @@ function PersonalLibrary() {
     setSearchParams(params);
   }
 
-  const [updatingId, setUpdatingId] = useState(null);
-  const [removingId, setRemovingId] = useState(null);
+  const [updatingIds, setUpdatingIds] = useState(new Set());
+  const [removingIds, setRemovingIds] = useState(new Set());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -342,7 +342,9 @@ function PersonalLibrary() {
   async function handleStatusChange(item, newStatus) {
     const previousStatus = item.status;
 
-    setUpdatingId(item.id);
+    setUpdatingIds((currentIds) =>
+      new Set(currentIds).add(item.id)
+    );
     setActionError("");
 
     setItems((currentItems) =>
@@ -378,7 +380,11 @@ function PersonalLibrary() {
 
       setActionError(err.message || "Could not update reading status.");
     } finally {
-      setUpdatingId(null);
+      setUpdatingIds((currentIds) => {
+        const nextIds = new Set(currentIds);
+        nextIds.delete(item.id);
+        return nextIds;
+      });
     }
   }
 
@@ -391,7 +397,9 @@ function PersonalLibrary() {
       return;
     }
 
-    setRemovingId(item.id);
+    setRemovingIds((currentIds) =>
+      new Set(currentIds).add(item.id)
+    );
     setActionError("");
 
     try {
@@ -403,7 +411,11 @@ function PersonalLibrary() {
     } catch (err) {
       setActionError(err.message || "Could not remove book from library.");
     } finally {
-      setRemovingId(null);
+      setRemovingIds((currentIds) => {
+        const nextIds = new Set(currentIds);
+        nextIds.delete(item.id);
+        return nextIds;
+      });
     }
   }
 
@@ -570,8 +582,8 @@ function PersonalLibrary() {
                       item={item}
                       rating={ratingsByBookId.get(item.bookId)}
                       ratingsError={ratingsError}
-                      updating={updatingId === item.id}
-                      removing={removingId === item.id}
+                      updating={updatingIds.has(item.id)}
+                      removing={removingIds.has(item.id)}
                       onStatusChange={handleStatusChange}
                       onRemove={handleRemove}
                     />
