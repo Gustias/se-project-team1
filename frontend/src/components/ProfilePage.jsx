@@ -26,7 +26,7 @@ export default function ProfilePage() {
   const { profile, error } = result.id === id ? result : {};
 
   return (
-    <div className="bc-theme bc-profile-search">
+    <div className="bc-theme bc-profile-search bc-profile-page">
       <Link to="/profiles">Back to search</Link>
 
       {!profile && <p role="status">{error ?? "Loading profile…"}</p>}
