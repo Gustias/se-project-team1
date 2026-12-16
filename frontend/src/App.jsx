@@ -66,6 +66,10 @@ const ProfileSearch = lazy(() =>
   import("./components/ProfileSearch.jsx")
 );
 
+const ProfilePage = lazy(() =>
+  import("./components/ProfilePage.jsx")
+);
+
 function PageLoading() {
   return (
     <div
@@ -158,6 +162,11 @@ function App() {
             <Route
               path="/profiles"
               element={<ProfileSearch />}
+            />
+
+            <Route
+              path="/profiles/:id"
+              element={<ProfilePage />}
             />
 
             <Route

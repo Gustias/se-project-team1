@@ -331,3 +331,12 @@ export async function searchUsers(query, signal) {
 
   return handle(response);
 }
+
+export async function getUserProfile(id, signal) {
+  const response = await fetch(
+    `${BASE_URL}/api/users/${encodeURIComponent(id)}`,
+    { credentials: "include", signal }
+  );
+
+  return handle(response);
+}

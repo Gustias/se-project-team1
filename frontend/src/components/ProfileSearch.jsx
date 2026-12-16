@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { searchUsers } from "../api/client.js";
 import "./ui/ui.css";
@@ -61,10 +62,12 @@ export default function ProfileSearch() {
         <ul>
           {result.users.map((user) => (
             <li key={user.id}>
-              <span aria-hidden="true">
-                {user.userName.charAt(0).toUpperCase()}
-              </span>
-              {user.userName}
+              <Link to={`/profiles/${user.id}`}>
+                <span aria-hidden="true">
+                  {user.userName.charAt(0).toUpperCase()}
+                </span>
+                {user.userName}
+              </Link>
             </li>
           ))}
         </ul>

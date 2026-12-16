@@ -13,8 +13,10 @@
   list-style: none;
 }
 
-.bc-profile-search li {
+.bc-profile-search li a:has(span) {
   display: flex;
+  color: inherit;
+  text-decoration: none;
   align-items: center;
   gap: 12px;
   padding: 12px 0;
@@ -22,7 +24,8 @@
   overflow-wrap: anywhere;
 }
 
-.bc-profile-search li span {
+.bc-profile-search .avatar,
+.bc-profile-search li a span {
   display: grid;
   flex-shrink: 0;
   place-items: center;
@@ -32,4 +35,8 @@
   background: #e2ebe0;
   color: #29483f;
   font-weight: 650;
+}
+
+.bc-profile-search > ul > li {
+  padding: 12px 0;
 }
