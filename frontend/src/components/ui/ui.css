@@ -142,8 +142,10 @@
   margin-bottom: 34px;
 }
 
-.bc-theme .bc-page-heading h1 {
+.bc-theme .bc-page-heading h1,
+.bc-theme .bc-page-header h1 {
   margin: 0 0 8px;
+  font-family: var(--bc-font, inherit);
   font-size: clamp(32px, 4vw, 42px);
   font-weight: 650;
   letter-spacing: -1.8px;

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { Link, useLocation, useOutletContext } from "react-router-dom";
 import { client } from "../../api/index.js";
 import { ReadingStatus } from "../../constants/readingStatus.js";
 import Button from "../../components/ui/Button.jsx";
-import { BookOpen } from "lucide-react";
+import { BookOpen, LockKeyhole, AlertCircle } from "lucide-react";
+import Skeleton from "../../components/ui/Skeleton.jsx";
+import EmptyState from "../../components/ui/EmptyState.jsx";
 
 const PAGE_SIZE = 20;
 const MAX_CHAPTER_LENGTH = 200;
@@ -43,14 +45,10 @@ function EditionPickRow({ edition, selected, onSelect }) {
           {edition.subtitle ? `: ${edition.subtitle}` : ""}
         </h3>
 
-        {meta.length > 0 && (
-          <p className="bc-book-meta">{meta.join(" · ")}</p>
-        )}
+        {meta.length > 0 && <p className="bc-book-meta">{meta.join(" · ")}</p>}
 
         {edition.isbn13 && (
-          <p className="bc-book-meta">
-            ISBN-13: {edition.isbn13}
-          </p>
+          <p className="bc-book-meta">ISBN-13: {edition.isbn13}</p>
         )}
 
         <Button
@@ -92,13 +90,9 @@ function sortEditions(editions) {
     const bHasPages = b.pageCount > 0;
 
     // Best entries first: cover + page count.
-    const aQuality =
-      (aHasCover ? 1 : 0) +
-      (aHasPages ? 2 : 0);
+    const aQuality = (aHasCover ? 1 : 0) + (aHasPages ? 2 : 0);
 
-    const bQuality =
-      (bHasCover ? 1 : 0) +
-      (bHasPages ? 2 : 0);
+    const bQuality = (bHasCover ? 1 : 0) + (bHasPages ? 2 : 0);
 
     if (aQuality !== bQuality) {
       return bQuality - aQuality;
@@ -117,24 +111,19 @@ function getDefaultEdition(editions) {
   // Prefer the earliest edition that has a usable page count.
   const withPages = editions
     .filter((edition) => edition.pageCount > 0)
-    .sort(
-      (a, b) =>
-        getEditionYear(a) - getEditionYear(b),
-    );
+    .sort((a, b) => getEditionYear(a) - getEditionYear(b));
 
   if (withPages.length > 0) {
     return withPages[0];
   }
 
   // Fallback to the earliest known edition.
-  return [...editions].sort(
-    (a, b) =>
-      getEditionYear(a) - getEditionYear(b),
-  )[0];
+  return [...editions].sort((a, b) => getEditionYear(a) - getEditionYear(b))[0];
 }
 
 function BookReadingProgress() {
   const { book, externalId } = useOutletContext();
+  const location = useLocation();
 
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState(null);
@@ -245,9 +234,7 @@ function BookReadingProgress() {
 
           // New entries use the best/main edition automatically.
           if (!entry) {
-            return (
-              getDefaultEdition(result.editions)?.externalId ?? ""
-            );
+            return getDefaultEdition(result.editions)?.externalId ?? "";
           }
 
           return "";
@@ -261,12 +248,7 @@ function BookReadingProgress() {
       });
 
     return () => controller.abort();
-  }, [
-    externalId,
-    wantsEditions,
-    entry?.id,
-    book?.isbn13,
-  ]);
+  }, [externalId, wantsEditions, entry?.id, book?.isbn13]);
 
   async function handleLoadMore() {
     loadMoreController.current?.abort();
@@ -282,12 +264,7 @@ function BookReadingProgress() {
         { limit: PAGE_SIZE, offset: nextOffset },
         controller.signal,
       );
-      setEditions((prev) =>
-        sortEditions([
-          ...prev,
-          ...result.editions,
-        ]),
-      );
+      setEditions((prev) => sortEditions([...prev, ...result.editions]));
       setTotalEditions(result.total);
       // Advance by what we actually received, not by the requested page size.
       setNextOffset((prev) => prev + result.editions.length);
@@ -313,22 +290,20 @@ function BookReadingProgress() {
           coverUrl: book?.coverUrl ?? null,
           isbn13: book?.isbn13 ?? null,
           pageCount: entry.totalPages ?? null,
-          publishDate: book?.year
-            ? String(book.year)
-            : null,
+          publishDate: book?.year ? String(book.year) : null,
           format: null,
           publishers: [],
         }
       : null);
 
-  const showPicker =
-    pickerOpen &&
-    (editionsLoading || editions.length > 0);
+  const showPicker = pickerOpen && (editionsLoading || editions.length > 0);
 
   const needsEdition = !entry && (editionsLoading || editions.length > 0);
 
   const needsCustomTotal =
-    wantsEditions && Boolean(selectedEdition) && !(selectedEdition.pageCount > 0);
+    wantsEditions &&
+    Boolean(selectedEdition) &&
+    !(selectedEdition.pageCount > 0);
   const customTotalNumber = Number(customTotal);
   const customTotalValid =
     Number.isInteger(customTotalNumber) && customTotalNumber > 0;
@@ -348,7 +323,11 @@ function BookReadingProgress() {
       : "Choose an edition first.";
   } else if (needsCustomTotal && customTotal !== "" && !customTotalValid) {
     validationError = "Enter the total pages as a whole number above 0.";
-  } else if (pagesRead === "" || !Number.isInteger(pagesNumber) || pagesNumber < 0) {
+  } else if (
+    pagesRead === "" ||
+    !Number.isInteger(pagesNumber) ||
+    pagesNumber < 0
+  ) {
     validationError = "Enter a whole number, 0 or more.";
   } else if (hasTotal && pagesNumber > totalPages) {
     validationError = `This edition has ${totalPages} pages.`;
@@ -503,10 +482,53 @@ function BookReadingProgress() {
         <p>Track your reading journey.</p>
       </header>
 
-      {!user && !loading ? (
-        <p className="meta">
-          Log in to track your reading progress.
-        </p>
+      {loading ? (
+        <div className="reading-progress-layout">
+          <section className="reading-progress-panel bc-progress-skeleton">
+            <Skeleton width="140px" height={22} />
+            <Skeleton width="80px" height={36} />
+            <Skeleton width="200px" height={16} />
+            <Skeleton height={10} />
+            <Skeleton height={44} />
+            <Skeleton width="160px" height={44} />
+          </section>
+
+          <aside className="current-edition-card">
+            <Skeleton width="130px" height={22} />
+            <Skeleton
+              width="140px"
+              height={200}
+              className="bc-edition-skeleton-cover"
+            />
+            <Skeleton width="80%" height={20} />
+            <Skeleton height={44} />
+          </aside>
+        </div>
+      ) : !user ? (
+        <section className="bc-book-section">
+          {error ? (
+            <EmptyState
+              icon={AlertCircle}
+              title="Could not load reading progress"
+              description={error}
+            />
+          ) : (
+            <EmptyState
+              icon={LockKeyhole}
+              title="Log in to track your reading"
+              description="Keep track of your reading progress and pick up where you left off."
+              action={
+                <Link
+                  className="bc-button bc-button--primary bc-button--md"
+                  to="/login"
+                  state={{ from: location.pathname }}
+                >
+                  Log in
+                </Link>
+              }
+            />
+          )}
+        </section>
       ) : (
         <>
           <div className="reading-progress-layout">
@@ -515,11 +537,17 @@ function BookReadingProgress() {
 
               {entry ? (
                 <>
-                  <p className="reading-progress-summary">
-                    {hasTotal
-                      ? `You've read ${entry.pagesRead ?? 0} of ${totalPages} pages (${percent}%).`
-                      : `You've read ${entry.pagesRead ?? 0} pages so far.`}
-                  </p>
+                  <div className="bc-progress-overview">
+                    <strong className="bc-progress-value">
+                      {hasTotal ? `${percent}%` : (entry.pagesRead ?? 0)}
+                    </strong>
+
+                    <span className="reading-progress-summary">
+                      {hasTotal
+                        ? `${entry.pagesRead ?? 0} of ${totalPages} pages read`
+                        : "Pages read so far"}
+                    </span>
+                  </div>
 
                   {hasTotal && (
                     <progress
@@ -532,13 +560,11 @@ function BookReadingProgress() {
 
                   {entry.lastChapterRead && (
                     <p className="meta">
-                      Last chapter read:{" "}
-                      {entry.lastChapterRead}
+                      Last chapter read: {entry.lastChapterRead}
                     </p>
                   )}
 
-                  {entry.status ===
-                    ReadingStatus.Read && (
+                  {entry.status === ReadingStatus.Read && (
                     <p className="bc-success-message">
                       You've finished this book!
                     </p>
@@ -546,15 +572,11 @@ function BookReadingProgress() {
                 </>
               ) : (
                 <p className="meta">
-                  You haven't started tracking this
-                  book yet.
+                  You haven't started tracking this book yet.
                 </p>
               )}
 
-              <form
-                className="progress-form"
-                onSubmit={handleSave}
-              >
+              <form className="progress-form" onSubmit={handleSave}>
                 {needsCustomTotal && (
                   <label className="bc-form-field bc-form-label">
                     Total pages
@@ -566,9 +588,7 @@ function BookReadingProgress() {
                       placeholder="e.g. 320"
                       value={customTotal}
                       onChange={(event) => {
-                        setCustomTotal(
-                          event.target.value,
-                        );
+                        setCustomTotal(event.target.value);
                         setMessage("");
                       }}
                     />
@@ -576,19 +596,13 @@ function BookReadingProgress() {
                 )}
 
                 <label className="bc-form-field bc-form-label">
-                  {hasTotal
-                    ? `Pages read (of ${totalPages})`
-                    : "Pages read"}
+                  {hasTotal ? `Pages read (of ${totalPages})` : "Pages read"}
                   <input
                     className="bc-input"
                     type="number"
                     min="0"
                     step="1"
-                    max={
-                      hasTotal
-                        ? totalPages
-                        : undefined
-                    }
+                    max={hasTotal ? totalPages : undefined}
                     value={pagesRead}
                     onChange={handlePagesChange}
                   />
@@ -607,61 +621,55 @@ function BookReadingProgress() {
                 </label>
 
                 <div className="progress-actions">
-                  <Button
-                    type="submit"
-                    disabled={!valid}
-                    loading={saving}
-                  >
-                  {saving
-                    ? "Saving..."
-                    : entry
-                    ? "Update progress"
-                    : "Start tracking"}
+                  <Button type="submit" disabled={!valid} loading={saving}>
+                    {saving
+                      ? "Saving..."
+                      : entry
+                        ? "Update progress"
+                        : "Start tracking"}
                   </Button>
 
                   {entry && entry.status !== ReadingStatus.Read && (
-                  <Button
-                    variant="secondary"
-                    disabled={saving || !canFinish}
-                    onClick={handleMarkAsFinished}
-                  >
-                  Mark as finished
-                  </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={saving || !canFinish}
+                      onClick={handleMarkAsFinished}
+                    >
+                      Mark as finished
+                    </Button>
                   )}
 
                   {entry &&
                     (confirmingReset ? (
                       <>
-                        <span className="meta">
-                          Clear all progress?
-                        </span>
+                        <span className="meta">Clear all progress?</span>
 
-                  <Button
-                    variant="danger"
-                    disabled={saving}
-                    onClick={handleReset}
-                  >
-                    Yes, clear
-                  </Button>
+                        <Button
+                          variant="danger"
+                          disabled={saving}
+                          onClick={handleReset}
+                        >
+                          Yes, clear
+                        </Button>
 
-                  <Button
-                    variant="secondary"
-                    disabled={saving}
-                    onClick={() => setConfirmingReset(false)}
-                  >
-                    Cancel
-                  </Button>
-                    </>
-                  ) : (
-                  <Button
-                    variant="ghost"
-                    className="bc-clear-progress"
-                    disabled={saving}
-                    onClick={() => setConfirmingReset(true)}
-                  >
-                    Clear progress
-                  </Button>
-                  ))}
+                        <Button
+                          variant="secondary"
+                          disabled={saving}
+                          onClick={() => setConfirmingReset(false)}
+                        >
+                          Cancel
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        variant="ghost"
+                        className="bc-clear-progress"
+                        disabled={saving}
+                        onClick={() => setConfirmingReset(true)}
+                      >
+                        Clear progress
+                      </Button>
+                    ))}
                 </div>
               </form>
 
@@ -687,11 +695,8 @@ function BookReadingProgress() {
             <aside className="current-edition-card">
               <h4>Current edition</h4>
 
-              {editionsLoading &&
-              !currentEdition ? (
-                <p className="meta">
-                  Finding main edition...
-                </p>
+              {editionsLoading && !currentEdition ? (
+                <p className="meta">Finding main edition...</p>
               ) : currentEdition ? (
                 <>
                   {currentEdition.coverUrl ? (
@@ -701,49 +706,33 @@ function BookReadingProgress() {
                       alt=""
                     />
                   ) : (
-                    <div className="current-edition-no-cover">
-                      No cover
-                    </div>
+                    <div className="current-edition-no-cover">No cover</div>
                   )}
 
                   <strong>
-                    {currentEdition.title ??
-                      book?.title ??
-                      "Unknown edition"}
+                    {currentEdition.title ?? book?.title ?? "Unknown edition"}
                   </strong>
 
                   <div className="current-edition-meta">
                     {currentEdition.publishDate && (
-                      <span>
-                        {currentEdition.publishDate}
-                      </span>
+                      <span>{currentEdition.publishDate}</span>
                     )}
 
-                    {currentEdition.pageCount >
-                      0 && (
-                      <span>
-                        {currentEdition.pageCount} pages
-                      </span>
+                    {currentEdition.pageCount > 0 && (
+                      <span>{currentEdition.pageCount} pages</span>
                     )}
 
                     {currentEdition.format && (
-                      <span>
-                        {currentEdition.format}
-                      </span>
+                      <span>{currentEdition.format}</span>
                     )}
 
                     {currentEdition.isbn13 && (
-                      <span>
-                        ISBN-13:{" "}
-                        {currentEdition.isbn13}
-                      </span>
+                      <span>ISBN-13: {currentEdition.isbn13}</span>
                     )}
                   </div>
                 </>
               ) : (
-                <p className="meta">
-                  No edition information available.
-                </p>
+                <p className="meta">No edition information available.</p>
               )}
 
               <Button
@@ -760,9 +749,7 @@ function BookReadingProgress() {
               <div className="bc-edition-picker-header">
                 <header className="bc-editions-heading">
                   <h2>Choose another edition</h2>
-                  <p>
-                    Editions with page counts and covers are shown first.
-                  </p>
+                  <p>Editions with page counts and covers are shown first.</p>
                 </header>
 
                 <Button
@@ -800,9 +787,7 @@ function BookReadingProgress() {
                     loading={loadingMore}
                     onClick={handleLoadMore}
                   >
-                    {loadingMore
-                      ? "Loading editions..."
-                      : "Load more editions"}
+                    {loadingMore ? "Loading editions..." : "Load more editions"}
                   </Button>
                 </div>
               )}

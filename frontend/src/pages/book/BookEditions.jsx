@@ -3,6 +3,8 @@ import { useOutletContext } from "react-router-dom";
 import { client } from "../../api/index.js";
 import { BookOpen, ExternalLink, ChevronDown } from "lucide-react";
 import Button from "../../components/ui/Button.jsx";
+import Skeleton from "../../components/ui/Skeleton.jsx";
+import EmptyState from "../../components/ui/EmptyState.jsx";
 
 const PAGE_SIZE = 20;
 
@@ -42,9 +44,7 @@ function EditionRow({ edition }) {
           {edition.subtitle ? `: ${edition.subtitle}` : ""}
         </h3>
 
-        {meta.length > 0 && (
-          <p className="bc-book-meta">{meta.join(" · ")}</p>
-        )}
+        {meta.length > 0 && <p className="bc-book-meta">{meta.join(" · ")}</p>}
 
         {edition.isbn13 && (
           <p className="bc-book-meta">ISBN-13: {edition.isbn13}</p>
@@ -88,7 +88,11 @@ function BookEditions() {
     setLoading(true);
 
     client
-      .getWorkEditions(externalId, { limit: PAGE_SIZE, offset: 0 }, controller.signal)
+      .getWorkEditions(
+        externalId,
+        { limit: PAGE_SIZE, offset: 0 },
+        controller.signal,
+      )
       .then((result) => {
         setEditions(result.editions);
         setTotal(result.total);
@@ -130,9 +134,7 @@ function BookEditions() {
         <p>Explore different editions of this book.</p>
       </header>
 
-      {total > 0 && (
-        <p className="bc-editions-count">{total} editions</p>
-      )}
+      {total > 0 && <p className="bc-editions-count">{total} editions</p>}
 
       {error && (
         <p className="bc-error-message" role="alert">
@@ -141,10 +143,12 @@ function BookEditions() {
       )}
 
       {!loading && !error && editions.length === 0 && (
-        <div className="bc-book-section bc-editions-empty">
-          <BookOpen size={32} />
-          <h3>No editions found</h3>
-          <p>No editions are available for this book.</p>
+        <div className="bc-book-section">
+          <EmptyState
+            icon={BookOpen}
+            title="No editions found"
+            description="No editions are available for this book."
+          />
         </div>
       )}
 
@@ -155,9 +159,28 @@ function BookEditions() {
       </ul>
 
       {loading && editions.length === 0 && (
-        <p className="bc-editions-loading" role="status">
-          Loading editions...
-        </p>
+        <ul
+          className="bc-editions-list"
+          aria-label="Loading editions"
+          aria-busy="true"
+        >
+          {Array.from({ length: 3 }, (_, index) => (
+            <li className="bc-book-edition" key={index}>
+              <Skeleton
+                className="bc-edition-cover"
+                width="80px"
+                height={120}
+              />
+
+              <div className="bc-edition-info bc-edition-skeleton">
+                <Skeleton width="65%" height={20} />
+                <Skeleton width="85%" height={14} />
+                <Skeleton width="40%" height={14} />
+                <Skeleton width="130px" height={16} />
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
 
       {editions.length > 0 && (nextOffset < total || loading) && (
