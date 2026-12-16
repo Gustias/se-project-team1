@@ -79,15 +79,15 @@ public class ReadingProgressService
     }
 
     public async Task<GetReadingProgressDto?> UpdateAsync(
-        int id,
-        int userId,
-        int progress,
-        string? lastChapterRead,
-        ReadingStatus status,
-        int? totalPages = null,
-        int? pagesRead = null,
-        DateOnly? date = null,
-        CancellationToken cancellationToken = default)
+    int id,
+    int userId,
+    int progress,
+    string? lastChapterRead,
+    ReadingStatus status,
+    int? totalPages = null,
+    int? pagesRead = null,
+    DateOnly? date = null,
+    CancellationToken cancellationToken = default)
     {
         var existing = await _ownedEntityRepository
             .GetEntityAsync(
@@ -115,14 +115,22 @@ public class ReadingProgressService
         {
             var newPagesRead = pagesRead.Value;
 
-            if (status == ReadingStatus.Reading)
+            if (newPagesRead < previousPagesRead)
+            {
+                await CorrectReadingLogsAsync(
+                    userId,
+                    existing.BookId,
+                    newPagesRead,
+                    cancellationToken);
+            }
+            else if (status == ReadingStatus.Reading)
             {
                 AddReadingLog(
-                userId,
-                existing.BookId,
-                previousPagesRead,
-                newPagesRead,
-                date);
+                    userId,
+                    existing.BookId,
+                    previousPagesRead,
+                    newPagesRead,
+                    date);
             }
 
             existing.PagesRead = newPagesRead;
@@ -212,6 +220,32 @@ public class ReadingProgressService
                 LastChapterRead = rp.LastChapterRead
             })
             .ToListAsync(cancellationToken);
+    }
+
+    private async Task CorrectReadingLogsAsync(
+    int userId,
+    int bookId,
+    int newPagesRead,
+    CancellationToken cancellationToken)
+    {
+        var logs = await _dbContext.ReadingLogs
+            .Where(l =>
+                l.UserId == userId &&
+                l.BookId == bookId &&
+                l.EndPage > newPagesRead)
+            .ToListAsync(cancellationToken);
+
+        foreach (var log in logs)
+        {
+            if (log.StartPage >= newPagesRead)
+            {
+                _dbContext.ReadingLogs.Remove(log);
+            }
+            else
+            {
+                log.EndPage = newPagesRead;
+            }
+        }
     }
 
     private void AddReadingLog(
