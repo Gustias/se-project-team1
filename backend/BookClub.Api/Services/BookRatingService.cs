@@ -1,5 +1,6 @@
 using BookClub.Api.Data;
 using BookClub.Api.DTOs;
+using BookClub.Api.Metrics;
 using BookClub.Api.Models;
 using Microsoft.EntityFrameworkCore;
 namespace BookClub.Api.Services;
@@ -85,7 +86,7 @@ public class BookRatingService
 
         await _dbContext.SaveChangesAsync(
             cancellationToken);
-
+        BookClubMetrics.RatingsSubmitted.Add(1);
         return ToDto(entry);
     }
 
