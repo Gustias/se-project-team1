@@ -192,12 +192,63 @@ public class OpenLibraryService
         {
             ExternalId = workId,
             Title = work.Title,
+            Author = await GetAuthorNamesAsync(work.Authors, cancellationToken),
             Description = ReadDescription(work.Description),
             CoverUrl = work.Covers?.FirstOrDefault(c => c > 0) is int coverId
                 ? $"https://covers.openlibrary.org/b/id/{coverId}-L.jpg"
                 : null,
             FirstPublishDate = work.FirstPublishDate
         };
+    }
+
+    private async Task<string?> GetAuthorNamesAsync(
+        List<OpenLibraryWorkAuthor>? authors,
+        CancellationToken cancellationToken)
+    {
+        var lookups = (authors ?? [])
+            .Select(a => a.Author?.Key)
+            .Where(key => key?.StartsWith("/authors/") == true)
+            .Take(3)
+            .Select(key => GetAuthorNameAsync(key!, cancellationToken));
+
+        var names = (await Task.WhenAll(lookups))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .ToList();
+
+        return names.Count > 0 ? string.Join(", ", names) : null;
+    }
+
+    private async Task<string?> GetAuthorNameAsync(
+        string key,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var response = await GetOpenLibraryResponseAsync(
+                $"{key.TrimStart('/')}.json",
+                cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return null;
+            }
+
+            await using var stream =
+                await response.Content.ReadAsStreamAsync(cancellationToken);
+
+            var author =
+                await JsonSerializer.DeserializeAsync<OpenLibraryAuthor>(
+                    stream,
+                    cancellationToken: cancellationToken);
+
+            return author?.Name;
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or JsonException or OperationCanceledException
+            && !cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
     }
 
     public async Task<PagedResult<EditionSearchResultDto>?> SearchEditionsAsync(
@@ -342,6 +393,21 @@ public class OpenLibraryService
 
         [JsonPropertyName("first_publish_date")]
         public string? FirstPublishDate { get; set; }
+
+        [JsonPropertyName("authors")]
+        public List<OpenLibraryWorkAuthor>? Authors { get; set; }
+    }
+
+    private class OpenLibraryWorkAuthor
+    {
+        [JsonPropertyName("author")]
+        public OpenLibraryKeyRef? Author { get; set; }
+    }
+
+    private class OpenLibraryAuthor
+    {
+        [JsonPropertyName("name")]
+        public string? Name { get; set; }
     }
 
     private class OpenLibraryEditionsResponse
