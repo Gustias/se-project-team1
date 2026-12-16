@@ -3,6 +3,8 @@ using BookClub.Api.Data.Repositories;
 using BookClub.Api.Exceptions;
 using BookClub.Api.Models;
 using BookClub.Api.Services;
+using BookClub.Api.Hubs;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -108,6 +110,11 @@ builder.Services.AddScoped<ReadingLogService>();
 builder.Services.AddScoped<BookClubService>();
 builder.Services.AddScoped<BookClubInvitationService>();
 builder.Services.AddScoped<BookClubDiscussionService>();
+builder.Services.AddScoped<DiscussionRealtimeNotifier>();
+builder.Services.AddSignalR(options =>
+{
+    options.MaximumReceiveMessageSize = 4096;
+});
 builder.Services.AddScoped(typeof(OwnedEntityRepository<>));
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
@@ -162,6 +169,47 @@ app.UseExceptionHandler();
 
 app.UseHttpsRedirection();
 
+// The hub uses the existing cookie session. Restrict browser origins even
+// when the production frontend proxies requests to the Railway backend.
+var discussionOrigins = new HashSet<string>(
+    StringComparer.OrdinalIgnoreCase)
+{
+    "https://bookclub-three-umber.vercel.app"
+};
+
+if (!app.Environment.IsProduction())
+{
+    discussionOrigins.Add("http://localhost:5173");
+    discussionOrigins.Add("https://localhost:5173");
+}
+
+foreach (var origin in builder.Configuration
+    .GetSection("DiscussionRealtime:AllowedOrigins").GetChildren())
+{
+    if (!string.IsNullOrWhiteSpace(origin.Value))
+    {
+        discussionOrigins.Add(origin.Value.TrimEnd('/'));
+    }
+}
+
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments(BookClubDiscussionHub.Path))
+    {
+        var origin = context.Request.Headers.Origin;
+        if (origin.Count > 0 &&
+            (origin.Count != 1 || !discussionOrigins.Contains(origin.ToString())))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
+        context.Response.Headers.CacheControl = "private, no-store";
+    }
+
+    await next(context);
+});
+
 if (!app.Environment.IsProduction())
 {
     app.UseCors("ReactApp");
@@ -171,6 +219,15 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHub<BookClubDiscussionHub>(BookClubDiscussionHub.Path, options =>
+{
+    // Long polling works with the existing HTTP reverse proxy and delivers
+    // messages immediately while a request is waiting for an event.
+    options.Transports = HttpTransportType.LongPolling;
+    options.LongPolling.PollTimeout = TimeSpan.FromSeconds(15);
+    options.CloseOnAuthenticationExpiration = true;
+}).RequireAuthorization();
 
 app.MapHealthChecks("/health").AllowAnonymous();
 

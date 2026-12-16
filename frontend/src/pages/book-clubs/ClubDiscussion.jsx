@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowUpRight,
@@ -20,8 +20,10 @@ import Button from "../../components/ui/Button.jsx";
 import Skeleton from "../../components/ui/Skeleton.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import BookCover from "./BookCover.jsx";
+import useDiscussionLive from "./useDiscussionLive.js";
 
 import "./ClubDiscussion.css";
+import "./DiscussionTyping.css";
 
 const spoilerLevels = [
   { value: 0, label: "No spoilers" },
@@ -220,10 +222,29 @@ function SpoilerPicker({ value, onChange, disabled }) {
   );
 }
 
+function TypingIndicator({ users }) {
+  let message = "";
+  if (users.length === 1) message = `${users[0]} is typing…`;
+  else if (users.length === 2) message = `${users[0]} and ${users[1]} are typing…`;
+  else if (users.length > 2) message = `${users[0]}, ${users[1]} and ${users.length - 2} other${users.length === 3 ? "" : "s"} are typing…`;
+
+  return (
+    <div className="bc-discussion-typing" role="status" aria-live="polite" aria-atomic="true">
+      {message && (
+        <>
+          <span className="bc-discussion-typing-dots" aria-hidden="true">
+            <span /><span /><span />
+          </span>
+          <span>{message}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ClubDiscussion({ club, bookPath }) {
   const [discussion, setDiscussion] = useState(null);
   const [page, setPage] = useState(1);
-  const [retry, setRetry] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [content, setContent] = useState("");
@@ -233,38 +254,68 @@ export default function ClubDiscussion({ club, bookPath }) {
   const [notice, setNotice] = useState("");
   const submittingRef = useRef(false);
 
+  const reloadDiscussionRef = useRef(null);
+  const onDiscussionChanged = useCallback(() => {
+    reloadDiscussionRef.current?.(false);
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
+    let running = false;
+    let pending = false;
     setLoading(true);
     setError("");
     setDiscussion(null);
 
-    async function load() {
-      try {
-        const result = await getBookClubDiscussions(
-          club.id,
-          { page, pageSize: 20 },
-          controller.signal
-        );
+    async function load(showLoading = false) {
+      if (controller.signal.aborted) return;
+      if (running) {
+        pending = true;
+        return;
+      }
 
-        if (!controller.signal.aborted) setDiscussion(result);
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(err.message || "Couldn't load the discussion.");
-        }
+      running = true;
+      if (showLoading) setLoading(true);
+      try {
+        do {
+          pending = false;
+          try {
+            const result = await getBookClubDiscussions(
+              club.id,
+              { page, pageSize: 20 },
+              controller.signal
+            );
+
+            if (!controller.signal.aborted) {
+              setDiscussion(result);
+              setError("");
+            }
+          } catch (err) {
+            if (!controller.signal.aborted) {
+              setDiscussion(null);
+              setError(err.message || "Couldn't load the discussion.");
+            }
+          }
+        } while (pending && !controller.signal.aborted);
       } finally {
+        running = false;
         if (!controller.signal.aborted) setLoading(false);
       }
     }
 
-    load();
-    return () => controller.abort();
-  }, [club.id, club.bookId, page, retry]);
+    reloadDiscussionRef.current = load;
+    void load(true);
+    return () => {
+      controller.abort();
+      if (reloadDiscussionRef.current === load) reloadDiscussionRef.current = null;
+    };
+  }, [club.id, club.bookId, page]);
+
+  const { typingUsers, reportTyping, stopTyping } =
+    useDiscussionLive(club.id, onDiscussionChanged);
 
   function refresh() {
-    setLoading(true);
-    setDiscussion(null);
-    setRetry((previous) => previous + 1);
+    reloadDiscussionRef.current?.(!discussion);
   }
 
   function changePage(nextPage) {
@@ -286,6 +337,7 @@ export default function ClubDiscussion({ club, bookPath }) {
 
     submittingRef.current = true;
     setSubmitting(true);
+    stopTyping();
     setSubmitError("");
     setNotice("");
 
@@ -298,8 +350,8 @@ export default function ClubDiscussion({ club, bookPath }) {
       setContent("");
       setRequiredProgress("");
       setNotice("Your comment has been published.");
-      setPage(1);
-      refresh();
+      if (page === 1) refresh();
+      else changePage(1);
     } catch (err) {
       setSubmitError(err.message || "Couldn't publish your comment.");
     } finally {
@@ -354,7 +406,11 @@ export default function ClubDiscussion({ club, bookPath }) {
               rows={4}
               disabled={submitting || !!error}
               placeholder="What stayed with you after the last few pages?"
-              onChange={(event) => setContent(event.target.value)}
+              onChange={(event) => {
+                setContent(event.target.value);
+                reportTyping(event.target.value);
+              }}
+              onBlur={stopTyping}
             />
 
             <SpoilerPicker
@@ -373,6 +429,8 @@ export default function ClubDiscussion({ club, bookPath }) {
             {submitError && <p className="bc-discussion-error" role="alert">{submitError}</p>}
             {notice && <p className="bc-discussion-notice" role="status">{notice}</p>}
           </form>
+
+          <TypingIndicator users={typingUsers} />
 
           <div className="bc-discussion-feed-heading">
             <h3>Conversation</h3>
