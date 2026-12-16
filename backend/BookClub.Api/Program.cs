@@ -110,6 +110,7 @@ builder.Services.AddScoped<ReadingLogService>();
 builder.Services.AddScoped<BookClubService>();
 builder.Services.AddScoped<BookClubInvitationService>();
 builder.Services.AddScoped<BookClubDiscussionService>();
+builder.Services.AddScoped<DiscussionRealtimeNotifier>();
 builder.Services.AddSignalR(options =>
 {
     options.MaximumReceiveMessageSize = 4096;

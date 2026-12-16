@@ -15,11 +15,14 @@ namespace BookClub.Api.Controllers;
 public class BookClubDiscussionsController : ControllerBase
 {
     private readonly BookClubDiscussionService _discussionService;
+    private readonly DiscussionRealtimeNotifier _realtimeNotifier;
 
     public BookClubDiscussionsController(
-        BookClubDiscussionService discussionService)
+        BookClubDiscussionService discussionService,
+        DiscussionRealtimeNotifier realtimeNotifier)
     {
         _discussionService = discussionService;
+        _realtimeNotifier = realtimeNotifier;
     }
 
     [HttpGet]
@@ -74,6 +77,9 @@ public class BookClubDiscussionsController : ControllerBase
         {
             return NotFound();
         }
+
+        // The comment is already committed. Delivery is best effort.
+        await _realtimeNotifier.NotifyCommentAsync(id);
 
         return StatusCode(
             StatusCodes.Status201Created,
