@@ -93,6 +93,7 @@ export default function SiteHeader({
           {[
             { path: "/library", label: "Library" },
             { path: "/book-clubs", label: "Clubs" },
+            { path: "/profiles", label: "Profiles" },
             { path: "/stats", label: "Stats" },
           ].map(({ path, label }) =>
             user ? (

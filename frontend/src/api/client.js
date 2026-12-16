@@ -328,3 +328,21 @@ export async function getPersonalLibrary(signal) {
 
   return handle(response);
 }
+
+export async function searchUsers(query, signal) {
+  const response = await fetch(
+    `${BASE_URL}/api/users/search?q=${encodeURIComponent(query)}`,
+    { credentials: "include", signal }
+  );
+
+  return handle(response);
+}
+
+export async function getUserProfile(id, signal) {
+  const response = await fetch(
+    `${BASE_URL}/api/users/${encodeURIComponent(id)}`,
+    { credentials: "include", signal }
+  );
+
+  return handle(response);
+}
