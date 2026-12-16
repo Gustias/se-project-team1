@@ -248,7 +248,7 @@ function BookReadingProgress() {
       });
 
     return () => controller.abort();
-  }, [externalId, wantsEditions, entry?.id, book?.isbn13]);
+  }, [externalId, wantsEditions, entry, book?.isbn13]);
 
   async function handleLoadMore() {
     loadMoreController.current?.abort();
