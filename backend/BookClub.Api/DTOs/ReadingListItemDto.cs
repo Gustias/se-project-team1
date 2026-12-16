@@ -9,6 +9,7 @@ public class ReadingListItemDto
     public required string ExternalId { get; set; }
     public required string Title { get; set; }
     public string? Author { get; set; }
+    public string? Isbn10 { get; set; }
     public string? Isbn13 { get; set; }
     public ReadingStatus Status { get; set; }
     public int Progress { get; set; }

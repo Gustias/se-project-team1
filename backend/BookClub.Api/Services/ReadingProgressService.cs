@@ -199,6 +199,7 @@ public class ReadingProgressService
                 ExternalId = rp.Book.ExternalId,
                 Title = rp.Book.Title,
                 Author = rp.Book.Author,
+                Isbn10 = rp.Book.Isbn10,
                 Isbn13 = rp.Book.Isbn13,
                 Status = rp.Status,
                 Progress = rp.Progress,
