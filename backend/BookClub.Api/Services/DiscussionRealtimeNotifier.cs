@@ -43,6 +43,29 @@ public sealed class DiscussionRealtimeNotifier
         }
     }
 
+    public async Task NotifyTypingAsync(
+        int clubId,
+        int userId,
+        string userName,
+        string connectionId,
+        bool isTyping,
+        CancellationToken cancellationToken)
+    {
+        var groups = await GetMemberGroupsAsync(clubId, userId, cancellationToken);
+        if (groups.Length == 0) return;
+
+        if (isTyping)
+        {
+            await _hub.Clients.Groups(groups).SendAsync(
+                "UserTyping", userId, userName, connectionId, cancellationToken);
+        }
+        else
+        {
+            await _hub.Clients.Groups(groups).SendAsync(
+                "UserStoppedTyping", connectionId, cancellationToken);
+        }
+    }
+
     private async Task<string[]> GetMemberGroupsAsync(
         int clubId,
         int? excludedUserId,

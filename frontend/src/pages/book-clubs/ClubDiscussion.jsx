@@ -23,6 +23,7 @@ import BookCover from "./BookCover.jsx";
 import useDiscussionLive from "./useDiscussionLive.js";
 
 import "./ClubDiscussion.css";
+import "./DiscussionTyping.css";
 
 const spoilerLevels = [
   { value: 0, label: "No spoilers" },
@@ -221,6 +222,26 @@ function SpoilerPicker({ value, onChange, disabled }) {
   );
 }
 
+function TypingIndicator({ users }) {
+  let message = "";
+  if (users.length === 1) message = `${users[0]} is typing…`;
+  else if (users.length === 2) message = `${users[0]} and ${users[1]} are typing…`;
+  else if (users.length > 2) message = `${users[0]}, ${users[1]} and ${users.length - 2} other${users.length === 3 ? "" : "s"} are typing…`;
+
+  return (
+    <div className="bc-discussion-typing" role="status" aria-live="polite" aria-atomic="true">
+      {message && (
+        <>
+          <span className="bc-discussion-typing-dots" aria-hidden="true">
+            <span /><span /><span />
+          </span>
+          <span>{message}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ClubDiscussion({ club, bookPath }) {
   const [discussion, setDiscussion] = useState(null);
   const [page, setPage] = useState(1);
@@ -290,7 +311,8 @@ export default function ClubDiscussion({ club, bookPath }) {
     };
   }, [club.id, club.bookId, page]);
 
-  useDiscussionLive(club.id, onDiscussionChanged);
+  const { typingUsers, reportTyping, stopTyping } =
+    useDiscussionLive(club.id, onDiscussionChanged);
 
   function refresh() {
     reloadDiscussionRef.current?.(!discussion);
@@ -315,6 +337,7 @@ export default function ClubDiscussion({ club, bookPath }) {
 
     submittingRef.current = true;
     setSubmitting(true);
+    stopTyping();
     setSubmitError("");
     setNotice("");
 
@@ -383,7 +406,11 @@ export default function ClubDiscussion({ club, bookPath }) {
               rows={4}
               disabled={submitting || !!error}
               placeholder="What stayed with you after the last few pages?"
-              onChange={(event) => setContent(event.target.value)}
+              onChange={(event) => {
+                setContent(event.target.value);
+                reportTyping(event.target.value);
+              }}
+              onBlur={stopTyping}
             />
 
             <SpoilerPicker
@@ -402,6 +429,8 @@ export default function ClubDiscussion({ club, bookPath }) {
             {submitError && <p className="bc-discussion-error" role="alert">{submitError}</p>}
             {notice && <p className="bc-discussion-notice" role="status">{notice}</p>}
           </form>
+
+          <TypingIndicator users={typingUsers} />
 
           <div className="bc-discussion-feed-heading">
             <h3>Conversation</h3>

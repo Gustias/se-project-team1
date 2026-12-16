@@ -1,0 +1,39 @@
+/* Reserve a small line so typing activity does not move the conversation. */
+.bc-discussion-typing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  margin: -4px 2px;
+  color: #647568;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.bc-discussion-typing-dots {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 3px;
+  align-items: center;
+}
+
+.bc-discussion-typing-dots > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: bc-typing-pulse 1.2s ease-in-out infinite;
+}
+
+.bc-discussion-typing-dots > span:nth-child(2) { animation-delay: 0.15s; }
+.bc-discussion-typing-dots > span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes bc-typing-pulse {
+  0%, 60%, 100% { opacity: 0.4; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc-discussion-typing-dots > span { animation: none; }
+}
