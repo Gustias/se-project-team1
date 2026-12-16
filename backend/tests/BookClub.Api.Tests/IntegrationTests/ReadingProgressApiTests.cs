@@ -16,7 +16,15 @@ public class ReadingProgressApiTests : IClassFixture<ApiFactory>
         _api = new ApiTestClient(factory);
     }
 
-    private record ProgressView(int Id, int UserId, int BookId, int Progress, string? LastChapterRead, int Status);
+    private record ProgressView(
+    int Id,
+    int UserId,
+    int BookId,
+    int Progress,
+    string? LastChapterRead,
+    int Status,
+    int PagesRead,
+    int? TotalPages);
     private record LibraryItemView(int Id, int BookId, int Status);
 
     private async Task<(int OwnerId, int BookId, int Id, ApiTestClient OtherApi)>
@@ -418,5 +426,304 @@ public class ReadingProgressApiTests : IClassFixture<ApiFactory>
         var day = Assert.Single(summary.Days);
         Assert.Equal("2026-11-10", day.Date);
         Assert.Equal(75, day.PagesRead);
+    }
+
+    [Fact]
+    public async Task Update_WithFewerPagesRead_CorrectsReadingStats()
+    {
+        var userId = await _api.RegisterAndLoginAsync();
+        var bookId = await _api.CreateBookAsync();
+
+        using var created = await _api.PostAsync(
+            "/api/reading-progress",
+            new
+            {
+                userId,
+                bookId,
+                progress = 50,
+                status = Reading,
+                pagesRead = 100,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var entry = await created.Content
+            .ReadFromJsonAsync<ProgressView>();
+
+        var before = await GetSummaryAsync();
+        Assert.Equal(100, before!.TotalPages);
+
+        using var updated = await _api.PutAsync(
+            $"/api/reading-progress/{entry!.Id}",
+            new
+            {
+                progress = 10,
+                status = Reading,
+                pagesRead = 20,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+
+        var summary = await GetSummaryAsync();
+
+        Assert.Equal(20, summary!.TotalPages);
+
+        var fetched = await _api.Http
+            .GetFromJsonAsync<ProgressView>(
+                $"/api/reading-progress/{entry.Id}");
+
+        Assert.Equal(20, fetched!.PagesRead);
+        Assert.Equal(10, fetched.Progress);
+    }
+
+    [Fact]
+    public async Task Update_WithSamePagesRead_DoesNotDuplicateStats()
+    {
+        var userId = await _api.RegisterAndLoginAsync();
+        var bookId = await _api.CreateBookAsync();
+
+        using var created = await _api.PostAsync(
+            "/api/reading-progress",
+            new
+            {
+                userId,
+                bookId,
+                progress = 25,
+                status = Reading,
+                pagesRead = 50,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var entry = await created.Content
+            .ReadFromJsonAsync<ProgressView>();
+
+        using var updated = await _api.PutAsync(
+            $"/api/reading-progress/{entry!.Id}",
+            new
+            {
+                progress = 25,
+                status = Reading,
+                pagesRead = 50,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+
+        var summary = await GetSummaryAsync();
+
+        Assert.Equal(50, summary!.TotalPages);
+    }
+
+    [Fact]
+    public async Task Create_WithReadStatus_DoesNotIncreaseReadingStats()
+    {
+        var userId = await _api.RegisterAndLoginAsync();
+        var bookId = await _api.CreateBookAsync();
+
+        using var created = await _api.PostAsync(
+            "/api/reading-progress",
+            new
+            {
+                userId,
+                bookId,
+                progress = 100,
+                status = Read,
+                pagesRead = 200,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var summary = await GetSummaryAsync();
+
+        Assert.Equal(0, summary!.TotalPages);
+        Assert.Empty(summary.Days);
+    }
+
+    [Fact]
+    public async Task Update_ToRead_CompletesProgressAndReadingStats()
+    {
+        var userId = await _api.RegisterAndLoginAsync();
+        var bookId = await _api.CreateBookAsync();
+
+        using var created = await _api.PostAsync(
+            "/api/reading-progress",
+            new
+            {
+                userId,
+                bookId,
+                progress = 75,
+                status = Reading,
+                pagesRead = 150,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var entry = await created.Content
+            .ReadFromJsonAsync<ProgressView>();
+
+        var before = await GetSummaryAsync();
+        Assert.Equal(150, before!.TotalPages);
+
+        using var updated = await _api.PutAsync(
+            $"/api/reading-progress/{entry!.Id}",
+            new
+            {
+                progress = 75,
+                status = Read,
+                pagesRead = 150,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+
+        var fetched = await _api.Http
+            .GetFromJsonAsync<ProgressView>(
+                $"/api/reading-progress/{entry.Id}");
+
+        Assert.Equal(Read, fetched!.Status);
+        Assert.Equal(100, fetched.Progress);
+        Assert.Equal(200, fetched.PagesRead);
+
+        var summary = await GetSummaryAsync();
+
+        Assert.Equal(200, summary!.TotalPages);
+    }
+
+    [Fact]
+    public async Task Delete_PreservesReadingStats()
+    {
+        var userId = await _api.RegisterAndLoginAsync();
+        var bookId = await _api.CreateBookAsync();
+
+        using var created = await _api.PostAsync(
+            "/api/reading-progress",
+            new
+            {
+                userId,
+                bookId,
+                progress = 25,
+                status = Reading,
+                pagesRead = 50,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var entry = await created.Content
+            .ReadFromJsonAsync<ProgressView>();
+
+        var before = await GetSummaryAsync();
+        Assert.Equal(50, before!.TotalPages);
+
+        using var deleted = await _api.DeleteAsync(
+            $"/api/reading-progress/{entry!.Id}");
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        using var fetched = await _api.Http.GetAsync(
+            $"/api/reading-progress/{entry.Id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, fetched.StatusCode);
+
+        var summary = await GetSummaryAsync();
+
+        Assert.Equal(50, summary!.TotalPages);
+        Assert.Equal(1, summary.TotalBooksRead);
+    }
+
+    [Fact]
+    public async Task Update_WithFewerPagesRead_CorrectsMultipleReadingLogs()
+    {
+        var userId = await _api.RegisterAndLoginAsync();
+        var bookId = await _api.CreateBookAsync();
+
+        using var created = await _api.PostAsync(
+            "/api/reading-progress",
+            new
+            {
+                userId,
+                bookId,
+                progress = 15,
+                status = Reading,
+                pagesRead = 30,
+                totalPages = 200,
+                date = "2026-11-10"
+            });
+
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var entry = await created.Content
+            .ReadFromJsonAsync<ProgressView>();
+
+        using var first = await _api.PutAsync(
+            $"/api/reading-progress/{entry!.Id}",
+            new
+            {
+                progress = 30,
+                status = Reading,
+                pagesRead = 60,
+                totalPages = 200,
+                date = "2026-11-11"
+            });
+
+        using var second = await _api.PutAsync(
+            $"/api/reading-progress/{entry.Id}",
+            new
+            {
+                progress = 50,
+                status = Reading,
+                pagesRead = 100,
+                totalPages = 200,
+                date = "2026-11-12"
+            });
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+
+        var before = await GetSummaryAsync();
+
+        Assert.Equal(100, before!.TotalPages);
+        Assert.Equal(3, before.Days.Count);
+
+        using var corrected = await _api.PutAsync(
+            $"/api/reading-progress/{entry.Id}",
+            new
+            {
+                progress = 22,
+                status = Reading,
+                pagesRead = 45,
+                totalPages = 200,
+                date = "2026-11-12"
+            });
+
+        Assert.Equal(HttpStatusCode.OK, corrected.StatusCode);
+
+        var summary = await GetSummaryAsync();
+
+        Assert.Equal(45, summary!.TotalPages);
+        Assert.Equal(2, summary.Days.Count);
+
+        Assert.Contains(summary.Days, day =>
+            day.Date == "2026-11-10" && day.PagesRead == 30);
+
+        Assert.Contains(summary.Days, day =>
+            day.Date == "2026-11-11" && day.PagesRead == 15);
+
+        Assert.DoesNotContain(summary.Days, day =>
+            day.Date == "2026-11-12");
     }
 }
