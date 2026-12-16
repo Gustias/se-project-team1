@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using BookClub.Api.DTOs;
 using BookClub.Api.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -23,7 +24,8 @@ public class BooksController : ControllerBase
     [HttpGet("search")]
     public async Task<IActionResult> Search(
         [FromQuery] string q,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromQuery, Range(1, 100)] int limit = 100)
     {
         if (string.IsNullOrWhiteSpace(q))
         {
@@ -42,7 +44,8 @@ public class BooksController : ControllerBase
         var books =
             await _openLibraryService.SearchBooksAsync(
                 query,
-                cancellationToken);
+                cancellationToken,
+                limit);
 
         return Ok(books);
     }

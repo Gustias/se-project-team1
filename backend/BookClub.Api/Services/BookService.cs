@@ -21,10 +21,16 @@ public class BookService
         string? author,
         CancellationToken cancellationToken = default)
     {
+        var (canonical, prefixed, relative) =
+            BookWorkIdentity.GetAliases(externalId);
+
         var existing = await _dbContext.Books
-            .FirstOrDefaultAsync(
-                b => b.ExternalId == externalId,
-                cancellationToken);
+            .Where(b => b.ExternalId == canonical ||
+                b.ExternalId == prefixed ||
+                b.ExternalId == relative)
+            .OrderBy(b => b.ExternalId == canonical ? 0 : 1)
+            .ThenBy(b => b.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (existing is not null)
         {
@@ -35,7 +41,7 @@ public class BookService
 
         var entry = new Book
         {
-            ExternalId = externalId,
+            ExternalId = canonical,
             Isbn10 = isbn10,
             Isbn13 = isbn13,
             Title = title,

@@ -11,17 +11,22 @@ import { client } from "../../api/index.js";
 import { createBookClub } from "../../api/bookClubs.js";
 import Button from "../../components/ui/Button.jsx";
 import { VisibilityPicker } from "./ClubVisibility.jsx";
+import useBookPickerSearch from "./useBookPickerSearch.js";
 
 import "./CreateBookClubModal.css";
 
-function SearchBookCover({ book }) {
+function SearchBookCover({ book, selected = false }) {
   const [failed, setFailed] = useState(false);
+
+  const coverUrl = selected
+    ? book.coverUrl
+    : book.coverUrl?.replace(/-M\.jpg(?=$|\?)/, "-S.jpg");
 
   return (
     <div className="bc-picker-cover">
-      {book.coverUrl && !failed ? (
+      {coverUrl && !failed ? (
         <img
-          src={book.coverUrl}
+          src={coverUrl}
           alt=""
           loading="lazy"
           onError={() => setFailed(true)}
@@ -43,15 +48,14 @@ export default function CreateBookClubModal({
   const [name, setName] = useState("");
   const [isPublic, setIsPublic] = useState(true);
   const [query, setQuery] = useState("");
-  const [books, setBooks] = useState([]);
   const [selectedBook, setSelectedBook] = useState(null);
 
-  const [searching, setSearching] = useState(false);
-  const [searched, setSearched] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const [searchError, setSearchError] = useState("");
   const [submitError, setSubmitError] = useState("");
+
+  const { books, searching, searched, searchError } =
+    useBookPickerSearch(query, !selectedBook);
 
   const trimmedName = name.trim();
 
@@ -69,54 +73,6 @@ export default function CreateBookClubModal({
       if (dialog.open) dialog.close();
     };
   }, []);
-
-  useEffect(() => {
-    const normalized = query.trim();
-
-    setBooks([]);
-    setSearchError("");
-    setSearched(false);
-
-    if (normalized.length < 2 || selectedBook) {
-      setSearching(false);
-      return;
-    }
-
-    const controller = new AbortController();
-
-    setSearching(true);
-
-    const timeout = setTimeout(async () => {
-      try {
-        const results = await client.searchBooks(
-          normalized,
-          controller.signal
-        );
-
-        if (!controller.signal.aborted) {
-          setBooks(
-            results.filter((book) => book.externalId)
-          );
-          setSearched(true);
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setSearchError(
-            err.message || "Couldn't search for books."
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setSearching(false);
-        }
-      }
-    }, 450);
-
-    return () => {
-      clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [query, selectedBook]);
 
   function handleSelectBook(book) {
     setSelectedBook(book);
@@ -247,6 +203,7 @@ export default function CreateBookClubModal({
                 <SearchBookCover
                   key={selectedBook.externalId}
                   book={selectedBook}
+                  selected
                 />
 
                 <div className="bc-picker-book-info">

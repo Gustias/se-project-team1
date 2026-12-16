@@ -142,8 +142,10 @@
   margin-bottom: 34px;
 }
 
-.bc-theme .bc-page-heading h1 {
+.bc-theme .bc-page-heading h1,
+.bc-theme .bc-page-header h1 {
   margin: 0 0 8px;
+  font-family: var(--bc-font, inherit);
   font-size: clamp(32px, 4vw, 42px);
   font-weight: 650;
   letter-spacing: -1.8px;
@@ -283,4 +285,112 @@
   color: var(--bc-primary);
   font-size: 13px;
   overflow-wrap: anywhere;
+}
+
+/* Select component */
+
+.bc-select {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 100%;
+}
+
+.bc-select-label {
+  color: var(--bc-text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.bc-select-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 210px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 8px 12px;
+  border: 1px solid var(--bc-primary-border);
+  border-radius: var(--bc-radius-md);
+  background: var(--bc-primary-soft);
+  color: var(--bc-primary);
+  font-family: var(--bc-font);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--bc-transition);
+}
+
+.bc-select-trigger:hover:not(:disabled) {
+  border-color: var(--bc-primary-border-active);
+}
+
+.bc-select-trigger:focus-visible {
+  outline: 2px solid var(--bc-primary-border-active);
+  outline-offset: 2px;
+}
+
+.bc-select-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bc-select-chevron {
+  margin-left: auto;
+  flex-shrink: 0;
+  transition: transform var(--bc-transition);
+}
+
+.bc-select-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.bc-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  width: 230px;
+  max-width: 100%;
+  margin: 0;
+  padding: 5px;
+  list-style: none;
+  border: 1px solid var(--bc-border);
+  border-radius: var(--bc-radius-lg);
+  background: var(--bc-surface);
+  box-shadow: var(--bc-shadow-lg);
+  animation: bc-fade-in 150ms ease;
+}
+
+.bc-select-menu:focus {
+  outline: none;
+}
+
+.bc-select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--bc-radius-md);
+  color: var(--bc-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.bc-select-option.is-selected {
+  background: var(--bc-primary-soft);
+  color: var(--bc-primary);
+  font-weight: 600;
+}
+
+.bc-select-option.is-active {
+  background: var(--bc-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--bc-primary-border-active);
+}
+
+.bc-select-check {
+  margin-left: auto;
+  flex-shrink: 0;
 }

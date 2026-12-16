@@ -1,6 +1,7 @@
 
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
+  Navigate,
   Route,
   Routes,
   useNavigate,
@@ -27,10 +28,6 @@ const Login = lazy(() =>
 
 const Register = lazy(() =>
   import("./components/Register.jsx")
-);
-
-const CurrentlyReading = lazy(() =>
-  import("./components/CurrentlyReading.jsx")
 );
 
 const PersonalLibrary = lazy(() =>
@@ -63,6 +60,14 @@ const BookClubDetailsPage = lazy(() =>
 
 const AcceptInvitationPage = lazy(() =>
   import("./pages/book-clubs/AcceptInvitationPage.jsx")
+);
+
+const ProfileSearch = lazy(() =>
+  import("./components/ProfileSearch.jsx")
+);
+
+const ProfilePage = lazy(() =>
+  import("./components/ProfilePage.jsx")
 );
 
 function PageLoading() {
@@ -131,7 +136,12 @@ function App() {
           <Routes>
             <Route
               path="/"
-              element={<BookSearch />}
+              element={
+                <BookSearch
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
             />
 
             <Route
@@ -155,8 +165,23 @@ function App() {
             </Route>
 
             <Route
+              path="/profiles"
+              element={<ProfileSearch />}
+            />
+
+            <Route
+              path="/profiles/:id"
+              element={<ProfilePage />}
+            />
+
+            <Route
               path="/stats"
-              element={<ReadingStats />}
+              element={
+                <ReadingStats
+                  user={user}
+                  loadingUser={loadingUser}
+                />
+              }
             />
 
             <Route
@@ -166,7 +191,9 @@ function App() {
 
             <Route
               path="/reading"
-              element={<CurrentlyReading />}
+              element={
+                <Navigate to="/library?status=reading" replace />
+              }
             />
 
             <Route

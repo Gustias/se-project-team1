@@ -99,8 +99,14 @@ export async function handle(response) {
   return response.json();
 }
 
-export async function searchBooks(query, signal) {
-  const url = `${BASE_URL}/api/books/search?q=${encodeURIComponent(query)}`;
+export async function searchBooks(query, signal, { limit } = {}) {
+  const params = new URLSearchParams({ q: query });
+
+  if (limit != null) {
+    params.set("limit", String(limit));
+  }
+
+  const url = `${BASE_URL}/api/books/search?${params}`;
   const response = await fetch(url, { signal });
 
   return handle(response);
@@ -267,11 +273,12 @@ export async function getReadingSummary(from, to){
   return handle(response);
 }
 
-export async function getRatingList(){
+export async function getRatingList(signal){
   const response = await fetch(
     `${BASE_URL}/api/book-ratings/list`,
     {
       credentials: "include",
+      signal,
     });
 
   return handle(response);
@@ -310,15 +317,6 @@ export async function getWorkEditions(
   return { total: data.total, editions: data.items };
 }
 
-export async function getReadingList(status, signal) {
-  const response = await fetch(
-    `${BASE_URL}/api/reading-progress?status=${status}`,
-    { credentials: "include", signal },
-  );
-
-  return handle(response);
-}
-
 export async function getPersonalLibrary(signal) {
   const response = await fetch(
     `${BASE_URL}/api/reading-progress`,
@@ -326,6 +324,24 @@ export async function getPersonalLibrary(signal) {
       credentials: "include",
       signal,
     },
+  );
+
+  return handle(response);
+}
+
+export async function searchUsers(query, signal) {
+  const response = await fetch(
+    `${BASE_URL}/api/users/search?q=${encodeURIComponent(query)}`,
+    { credentials: "include", signal }
+  );
+
+  return handle(response);
+}
+
+export async function getUserProfile(id, signal) {
+  const response = await fetch(
+    `${BASE_URL}/api/users/${encodeURIComponent(id)}`,
+    { credentials: "include", signal }
   );
 
   return handle(response);
