@@ -101,6 +101,19 @@ public class ReadingProgressService
         }
 
         var previousPagesRead = existing.PagesRead;
+        var previousStatus = existing.Status;
+
+        if (previousStatus == ReadingStatus.Reading && status == ReadingStatus.Read)
+        {
+            progress = 100;
+
+            var finalTotalPages = totalPages ?? existing.TotalPages;
+
+            if (finalTotalPages is > 0)
+            {
+                pagesRead = finalTotalPages.Value;
+            }
+        }
 
         existing.Progress = progress;
         existing.LastChapterRead = lastChapterRead;
@@ -123,7 +136,9 @@ public class ReadingProgressService
                     newPagesRead,
                     cancellationToken);
             }
-            else if (status == ReadingStatus.Reading)
+            else if (status == ReadingStatus.Reading ||
+                    (previousStatus == ReadingStatus.Reading &&
+                    status == ReadingStatus.Read))
             {
                 AddReadingLog(
                     userId,
