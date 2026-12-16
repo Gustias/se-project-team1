@@ -662,6 +662,7 @@ function PersonalLibrary() {
                       ratingsError={ratingsError}
                       updating={updatingIds.has(item.id)}
                       removing={removingIds.has(item.id)}
+                      ratingSaving={ratingSavingIds.has(item.id)}
                       onStatusChange={handleStatusChange}
                       onRemove={handleRemove}
                       onRate={handleRate}
