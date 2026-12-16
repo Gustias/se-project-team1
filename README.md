@@ -528,6 +528,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full team workflow.
 | [API Documentation](docs/api.md)     | Endpoints, request bodies, responses, and status codes |
 | [Architecture](docs/architecture.md) | High-level application structure and responsibilities  |
 | [Contributing](CONTRIBUTING.md)      | Branches, commits, Pull Requests, and review workflow  |
+| [CI](docs/ci.md)                     | Pull request checks, quality gates, and how to run them locally |
 
 Documentation should be updated in the same Pull Request whenever API contracts, setup requirements, or architecture change.
 

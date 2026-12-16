@@ -55,6 +55,7 @@ Closes #
 ## Checklist
 
 - [ ] The project builds successfully.
+- [ ] CI checks (build, tests, format, lint) pass.
 - [ ] I ran the relevant build, tests, or manual checks for these changes.
 - [ ] I reviewed my own changes.
 - [ ] I did not commit secrets or temporary/debug code.

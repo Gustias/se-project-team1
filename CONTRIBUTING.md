@@ -185,6 +185,20 @@ npm install
 npm run build
 ```
 
+## Continuous Integration
+
+Every Pull Request into `main` runs automated checks on GitHub Actions: backend build, backend tests, `dotnet format` verification, frontend build, and ESLint. A Pull Request should not be merged while a required check is failing.
+
+Run the quality gates locally before pushing:
+
+```bash
+dotnet format whitespace backend/BookClub.Api
+dotnet format whitespace backend/tests/BookClub.Api.Tests
+cd frontend && npm run lint
+```
+
+See [docs/ci.md](docs/ci.md) for the full list of checks and how to fix common failures.
+
 ## Code Review
 
 Reviewers should focus on:
@@ -277,6 +291,7 @@ CONTRIBUTING.md
 docs/api.md
 docs/architecture.md
 docs/user-stories.md
+docs/ci.md
 ```
 
 Do not keep duplicate copies of the same documentation in multiple locations.
