@@ -62,6 +62,10 @@ const AcceptInvitationPage = lazy(() =>
   import("./pages/book-clubs/AcceptInvitationPage.jsx")
 );
 
+const ProfileSearch = lazy(() =>
+  import("./components/ProfileSearch.jsx")
+);
+
 function PageLoading() {
   return (
     <div
@@ -150,6 +154,11 @@ function App() {
                 element={<BookReadingProgress />}
               />
             </Route>
+
+            <Route
+              path="/profiles"
+              element={<ProfileSearch />}
+            />
 
             <Route
               path="/stats"
