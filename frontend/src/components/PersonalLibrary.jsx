@@ -18,6 +18,7 @@ import Button from "../components/ui/Button.jsx";
 import Select from "../components/ui/Select.jsx";
 import EmptyState from "../components/ui/EmptyState.jsx";
 import Skeleton from "../components/ui/Skeleton.jsx";
+import { useBookCover } from "../utils/useBookCover.js";
 
 const readingStatusOptions = [
   {
@@ -48,13 +49,10 @@ function LibraryRow({
   onRemove,
   onRate,
 }) {
-  const [imgFailed, setImgFailed] = useState(false);
   const [selectedRating, setSelectedRating] = useState(0);
   const [hoveredRating, setHoveredRating] = useState(0);
 
-  const coverUrl = item.isbn13
-    ? `https://covers.openlibrary.org/b/isbn/${item.isbn13}-M.jpg?default=false`
-    : null;
+  const { coverUrl, onCoverError, loadingCover } = useBookCover(item);
 
   const workPath = `/books/${encodeURIComponent(client.toWorkId(item.externalId))}`;
 
@@ -62,6 +60,7 @@ function LibraryRow({
     externalId: item.externalId,
     title: item.title,
     author: item.author,
+    isbn10: item.isbn10,
     isbn13: item.isbn13,
     coverUrl,
   };
@@ -73,18 +72,19 @@ function LibraryRow({
 
   return (
     <li className="bc-library-card">
-      {coverUrl && !imgFailed ? (
+      {coverUrl ? (
         <img
+          key={coverUrl}
           className="bc-library-cover"
           src={coverUrl}
           alt=""
           loading="lazy"
-          onError={() => setImgFailed(true)}
+          onError={onCoverError}
         />
       ) : (
         <div className="bc-library-cover bc-library-no-cover">
           <BookOpen size={24} aria-hidden="true" />
-          <span>No cover</span>
+          <span>{loadingCover ? "Loading cover..." : "No cover"}</span>
         </div>
       )}
 

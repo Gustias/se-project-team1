@@ -1,53 +1,26 @@
-
-import { useState } from "react";
 import { BookOpen } from "lucide-react";
 
-function getCoverUrls(club) {
-  const urls = [];
-
-  for (const isbn of [club.bookIsbn13, club.bookIsbn10]) {
-    if (isbn) {
-      urls.push(
-        `https://covers.openlibrary.org/b/isbn/${encodeURIComponent(isbn)}-M.jpg?default=false`
-      );
-    }
-  }
-
-  const externalId = club.bookExternalId
-    ?.replace(/^\/?(works|books)\//, "");
-
-  if (externalId && /^OL\d+[WM]$/.test(externalId)) {
-    urls.push(
-      `https://covers.openlibrary.org/b/olid/${externalId}-M.jpg?default=false`
-    );
-  }
-
-  return [...new Set(urls)];
-}
+import { useBookCover } from "../../utils/useBookCover.js";
 
 export default function BookCover({
   club,
   className = "",
 }) {
-  const [failedUrls, setFailedUrls] = useState([]);
-
-  const coverUrl = getCoverUrls(club).find(
-    (url) => !failedUrls.includes(url)
-  );
+  const { coverUrl, onCoverError } = useBookCover({
+    isbn13: club.bookIsbn13,
+    isbn10: club.bookIsbn10,
+    externalId: club.bookExternalId,
+  });
 
   return (
     <div className={`bc-cover ${className}`}>
       {coverUrl ? (
         <img
+          key={coverUrl}
           src={coverUrl}
           alt={`Cover of ${club.bookTitle}`}
           loading="lazy"
-          onError={() =>
-            setFailedUrls((previous) => [
-              ...previous,
-              coverUrl,
-            ])
-          }
+          onError={onCoverError}
         />
       ) : (
         <div className="bc-cover-fallback">
