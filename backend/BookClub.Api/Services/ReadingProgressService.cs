@@ -68,8 +68,10 @@ public class ReadingProgressService
 
         _dbContext.ReadingProgresses.Add(entry);
 
-        // Pages entered when tracking starts count as read on that day.
-        AddReadingLog(userId, bookId, 0, entry.PagesRead, date);
+        if (status == ReadingStatus.Reading)
+        {
+            AddReadingLog(userId, bookId, 0, entry.PagesRead, date);
+        }
 
         await _dbContext.SaveChangesAsync(
             cancellationToken);
@@ -78,15 +80,15 @@ public class ReadingProgressService
     }
 
     public async Task<GetReadingProgressDto?> UpdateAsync(
-        int id,
-        int userId,
-        int progress,
-        string? lastChapterRead,
-        ReadingStatus status,
-        int? totalPages = null,
-        int? pagesRead = null,
-        DateOnly? date = null,
-        CancellationToken cancellationToken = default)
+    int id,
+    int userId,
+    int progress,
+    string? lastChapterRead,
+    ReadingStatus status,
+    int? totalPages = null,
+    int? pagesRead = null,
+    DateOnly? date = null,
+    CancellationToken cancellationToken = default)
     {
         var existing = await _ownedEntityRepository
             .GetEntityAsync(
@@ -100,6 +102,19 @@ public class ReadingProgressService
         }
 
         var previousPagesRead = existing.PagesRead;
+        var previousStatus = existing.Status;
+
+        if (previousStatus == ReadingStatus.Reading && status == ReadingStatus.Read)
+        {
+            progress = 100;
+
+            var finalTotalPages = totalPages ?? existing.TotalPages;
+
+            if (finalTotalPages is > 0)
+            {
+                pagesRead = finalTotalPages.Value;
+            }
+        }
 
         existing.Progress = progress;
         existing.LastChapterRead = lastChapterRead;
@@ -114,12 +129,25 @@ public class ReadingProgressService
         {
             var newPagesRead = pagesRead.Value;
 
-            AddReadingLog(
-                userId,
-                existing.BookId,
-                previousPagesRead,
-                newPagesRead,
-                date);
+            if (newPagesRead < previousPagesRead)
+            {
+                await CorrectReadingLogsAsync(
+                    userId,
+                    existing.BookId,
+                    newPagesRead,
+                    cancellationToken);
+            }
+            else if (status == ReadingStatus.Reading ||
+                    (previousStatus == ReadingStatus.Reading &&
+                    status == ReadingStatus.Read))
+            {
+                AddReadingLog(
+                    userId,
+                    existing.BookId,
+                    previousPagesRead,
+                    newPagesRead,
+                    date);
+            }
 
             existing.PagesRead = newPagesRead;
         }
@@ -217,6 +245,32 @@ public class ReadingProgressService
                 LastChapterRead = rp.LastChapterRead
             })
             .ToListAsync(cancellationToken);
+    }
+
+    private async Task CorrectReadingLogsAsync(
+    int userId,
+    int bookId,
+    int newPagesRead,
+    CancellationToken cancellationToken)
+    {
+        var logs = await _dbContext.ReadingLogs
+            .Where(l =>
+                l.UserId == userId &&
+                l.BookId == bookId &&
+                l.EndPage > newPagesRead)
+            .ToListAsync(cancellationToken);
+
+        foreach (var log in logs)
+        {
+            if (log.StartPage >= newPagesRead)
+            {
+                _dbContext.ReadingLogs.Remove(log);
+            }
+            else
+            {
+                log.EndPage = newPagesRead;
+            }
+        }
     }
 
     private void AddReadingLog(

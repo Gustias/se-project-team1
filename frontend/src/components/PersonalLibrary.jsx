@@ -385,9 +385,7 @@ function PersonalLibrary() {
   async function handleStatusChange(item, newStatus) {
     const previousStatus = item.status;
 
-    setUpdatingIds((currentIds) =>
-      new Set(currentIds).add(item.id)
-    );
+    setUpdatingIds((currentIds) => new Set(currentIds).add(item.id));
     setActionError("");
 
     setItems((currentItems) =>
@@ -402,13 +400,24 @@ function PersonalLibrary() {
     );
 
     try {
-      await client.updateReadingProgress(item.id, {
+      const updated = await client.updateReadingProgress(item.id, {
         progress: item.progress,
         lastChapterRead: item.lastChapterRead,
         status: newStatus,
         totalPages: item.totalPages,
         pagesRead: item.pagesRead,
       });
+
+      setItems((currentItems) =>
+        currentItems.map((currentItem) =>
+          currentItem.id === item.id
+            ? {
+                ...currentItem,
+                ...updated,
+              }
+            : currentItem,
+        ),
+      );
     } catch (err) {
       setItems((currentItems) =>
         currentItems.map((currentItem) =>
@@ -440,9 +449,7 @@ function PersonalLibrary() {
       return;
     }
 
-    setRemovingIds((currentIds) =>
-      new Set(currentIds).add(item.id)
-    );
+    setRemovingIds((currentIds) => new Set(currentIds).add(item.id));
     setActionError("");
 
     try {
@@ -463,39 +470,33 @@ function PersonalLibrary() {
   }
 
   async function handleRate(item, rating) {
-  setRatingSavingIds((currentIds) =>
-    new Set(currentIds).add(item.id)
-  );
+    setRatingSavingIds((currentIds) => new Set(currentIds).add(item.id));
 
-  setActionError("");
+    setActionError("");
 
-  try {
-    await client.createBookRating({
-      bookId: item.bookId,
-      rating,
-    });
-
-    setRatings((currentRatings) => [
-      ...currentRatings.filter(
-        (entry) => entry.bookId !== item.bookId
-      ),
-      {
+    try {
+      await client.createBookRating({
         bookId: item.bookId,
         rating,
-      },
-    ]);
-  } catch (err) {
-    setActionError(
-      err.message || "Could not save your rating."
-    );
-  } finally {
-    setRatingSavingIds((currentIds) => {
-      const nextIds = new Set(currentIds);
-      nextIds.delete(item.id);
-      return nextIds;
-    });
+      });
+
+      setRatings((currentRatings) => [
+        ...currentRatings.filter((entry) => entry.bookId !== item.bookId),
+        {
+          bookId: item.bookId,
+          rating,
+        },
+      ]);
+    } catch (err) {
+      setActionError(err.message || "Could not save your rating.");
+    } finally {
+      setRatingSavingIds((currentIds) => {
+        const nextIds = new Set(currentIds);
+        nextIds.delete(item.id);
+        return nextIds;
+      });
+    }
   }
-}
 
   const ratingsByBookId = new Map(
     ratings.map((entry) => [entry.bookId, entry.rating]),
