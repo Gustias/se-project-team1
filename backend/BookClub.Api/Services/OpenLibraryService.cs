@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -80,7 +81,7 @@ public class OpenLibraryService
             "&fields=key,title,author_name,cover_i,first_publish_year,isbn,publisher,alternative_title,author_alternative_name";
 
         using var response =
-            await _httpClient.GetAsync(
+            await GetOpenLibraryResponseAsync(
                 url,
                 cancellationToken);
 
@@ -163,7 +164,9 @@ public class OpenLibraryService
         var url = $"works/{Uri.EscapeDataString(workId)}.json";
 
         using var response =
-            await _httpClient.GetAsync(url, cancellationToken);
+            await GetOpenLibraryResponseAsync(
+                url,
+                cancellationToken);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -207,7 +210,9 @@ public class OpenLibraryService
             $"?limit={limit}&offset={offset}";
 
         using var response =
-            await _httpClient.GetAsync(url, cancellationToken);
+            await GetOpenLibraryResponseAsync(
+                url,
+                cancellationToken);
 
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
@@ -418,5 +423,24 @@ public class OpenLibraryService
 
         [JsonPropertyName("author_alternative_name")]
         public List<string>? AuthorAlternativeNames { get; set; }
+    }
+
+    private async Task<HttpResponseMessage> GetOpenLibraryResponseAsync(
+        string url,
+        CancellationToken cancellationToken)
+    {
+        var stopwatch = Stopwatch.StartNew();
+
+        try
+        {
+            return await _httpClient.GetAsync(url, cancellationToken);
+        }
+        finally
+        {
+            stopwatch.Stop();
+
+            BookClubMetrics.OpenLibraryRequestDuration.Record(
+                stopwatch.Elapsed.TotalSeconds);
+        }
     }
 }

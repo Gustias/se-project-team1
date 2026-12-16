@@ -3,6 +3,7 @@ using System.Linq.Expressions;
 using BookClub.Api.Data;
 using BookClub.Api.DTOs;
 using BookClub.Api.Exceptions;
+using BookClub.Api.Metrics;
 using BookClub.Api.Models;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -82,6 +83,7 @@ public class BookClubService
         _dbContext.BookClubs.Add(club);
 
         await _dbContext.SaveChangesAsync(cancellationToken);
+        BookClubMetrics.BookClubsCreated.Add(1);
 
         return new GetBookClubDto
         {
@@ -231,6 +233,7 @@ public class BookClubService
                     membership.UserId == userId,
                 cancellationToken);
 
+        var joinedNow = false;
         if (!isMember)
         {
             var membership = new ClubMembership
@@ -246,6 +249,7 @@ public class BookClubService
             {
                 await _dbContext.SaveChangesAsync(
                     cancellationToken);
+                joinedNow = true;
             }
             catch (DbUpdateException exception)
                 when (
@@ -257,6 +261,11 @@ public class BookClubService
                 _dbContext.Entry(membership).State =
                     EntityState.Detached;
             }
+        }
+
+        if (joinedNow)
+        {
+            BookClubMetrics.ClubMembersJoined.Add(1);
         }
 
         var result = await GetAsync(

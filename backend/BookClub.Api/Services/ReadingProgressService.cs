@@ -2,6 +2,7 @@ using BookClub.Api.Data;
 using BookClub.Api.Data.Repositories;
 using BookClub.Api.DTOs;
 using BookClub.Api.Exceptions;
+using BookClub.Api.Metrics;
 using BookClub.Api.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -72,7 +73,7 @@ public class ReadingProgressService
 
         await _dbContext.SaveChangesAsync(
             cancellationToken);
-
+        BookClubMetrics.ReadingProgressCreated.Add(1);
         return ToDto(entry);
     }
 
@@ -125,6 +126,7 @@ public class ReadingProgressService
 
         await _dbContext.SaveChangesAsync(
             cancellationToken);
+        BookClubMetrics.ReadingProgressUpdated.Add(1);
 
         return ToDto(existing);
     }
@@ -134,10 +136,17 @@ public class ReadingProgressService
         int userId,
         CancellationToken cancellationToken = default)
     {
-        return await _ownedEntityRepository.DeleteAsync(
+        var deleted = await _ownedEntityRepository.DeleteAsync(
             id,
             userId,
             cancellationToken);
+
+        if (deleted)
+        {
+            BookClubMetrics.ReadingProgressDeleted.Add(1);
+        }
+
+        return deleted;
     }
 
     public async Task<GetReadingProgressDto?> GetAsync(
