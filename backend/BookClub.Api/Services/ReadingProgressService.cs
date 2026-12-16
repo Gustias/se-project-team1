@@ -67,8 +67,10 @@ public class ReadingProgressService
 
         _dbContext.ReadingProgresses.Add(entry);
 
-        // Pages entered when tracking starts count as read on that day.
-        AddReadingLog(userId, bookId, 0, entry.PagesRead, date);
+        if (status == ReadingStatus.Reading)
+        {
+            AddReadingLog(userId, bookId, 0, entry.PagesRead, date);
+        }
 
         await _dbContext.SaveChangesAsync(
             cancellationToken);
@@ -113,12 +115,15 @@ public class ReadingProgressService
         {
             var newPagesRead = pagesRead.Value;
 
-            AddReadingLog(
+            if (status == ReadingStatus.Reading)
+            {
+                AddReadingLog(
                 userId,
                 existing.BookId,
                 previousPagesRead,
                 newPagesRead,
                 date);
+            }
 
             existing.PagesRead = newPagesRead;
         }
