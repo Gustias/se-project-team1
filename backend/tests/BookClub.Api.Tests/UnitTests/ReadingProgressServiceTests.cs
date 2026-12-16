@@ -437,4 +437,201 @@ public class ReadingProgressServiceTests
         Assert.Equal(10, saved.Id);
         Assert.Equal(2, saved.UserId);
     }
+
+    [Fact]
+    public async Task UpdateAsync_WhenPagesDecrease_TruncatesReadingLog()
+    {
+        using var context = CreateContext();
+
+        AddReadingProgress(
+            context, 1, 1, ReadingStatus.Reading,
+            pagesRead: 100);
+
+        context.ReadingLogs.Add(new ReadingLog
+        {
+            UserId = 1,
+            BookId = 1,
+            StartPage = 0,
+            EndPage = 100,
+            Date = new DateOnly(2026, 11, 10)
+        });
+
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        var result = await service.UpdateAsync(
+            1,
+            1,
+            10,
+            null,
+            ReadingStatus.Reading,
+            totalPages: 200,
+            pagesRead: 20);
+
+        Assert.NotNull(result);
+        Assert.Equal(20, result.PagesRead);
+
+        var log = Assert.Single(context.ReadingLogs);
+
+        Assert.Equal(0, log.StartPage);
+        Assert.Equal(20, log.EndPage);
+        Assert.Equal(new DateOnly(2026, 11, 10), log.Date);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenPagesDecrease_RemovesInvalidReadingLog()
+    {
+        using var context = CreateContext();
+
+        AddReadingProgress(
+            context, 1, 1, ReadingStatus.Reading,
+            pagesRead: 100);
+
+        context.ReadingLogs.AddRange(
+            new ReadingLog
+            {
+                UserId = 1,
+                BookId = 1,
+                StartPage = 0,
+                EndPage = 50,
+                Date = new DateOnly(2026, 11, 10)
+            },
+            new ReadingLog
+            {
+                UserId = 1,
+                BookId = 1,
+                StartPage = 50,
+                EndPage = 100,
+                Date = new DateOnly(2026, 11, 11)
+            });
+
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        await service.UpdateAsync(
+            1,
+            1,
+            25,
+            null,
+            ReadingStatus.Reading,
+            totalPages: 200,
+            pagesRead: 50);
+
+        var log = Assert.Single(context.ReadingLogs);
+
+        Assert.Equal(0, log.StartPage);
+        Assert.Equal(50, log.EndPage);
+        Assert.Equal(new DateOnly(2026, 11, 10), log.Date);
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithReadStatus_DoesNotCreateReadingLog()
+    {
+        using var context = CreateContext();
+
+        CreateMockBookEntry(context);
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        var result = await service.CreateAsync(
+            1,
+            1,
+            100,
+            null,
+            ReadingStatus.Read,
+            totalPages: 200,
+            pagesRead: 200);
+
+        Assert.NotNull(result);
+        Assert.Equal(ReadingStatus.Read, result.Status);
+        Assert.Empty(context.ReadingLogs);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenBookIsFinished_CompletesProgressAndCreatesLog()
+    {
+        using var context = CreateContext();
+
+        AddReadingProgress(
+            context, 1, 1, ReadingStatus.Reading,
+            pagesRead: 150);
+
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        var result = await service.UpdateAsync(
+            1,
+            1,
+            75,
+            null,
+            ReadingStatus.Read,
+            totalPages: 200,
+            pagesRead: 150);
+
+        Assert.NotNull(result);
+        Assert.Equal(ReadingStatus.Read, result.Status);
+        Assert.Equal(100, result.Progress);
+        Assert.Equal(200, result.PagesRead);
+
+        var log = Assert.Single(context.ReadingLogs);
+
+        Assert.Equal(150, log.StartPage);
+        Assert.Equal(200, log.EndPage);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenPagesDecrease_PreservesOtherUsersLogs()
+    {
+        using var context = CreateContext();
+
+        AddReadingProgress(
+            context, 1, 1, ReadingStatus.Reading,
+            pagesRead: 100);
+
+        context.ReadingLogs.AddRange(
+            new ReadingLog
+            {
+                UserId = 1,
+                BookId = 1,
+                StartPage = 0,
+                EndPage = 100,
+                Date = new DateOnly(2026, 11, 10)
+            },
+            new ReadingLog
+            {
+                UserId = 2,
+                BookId = 1,
+                StartPage = 0,
+                EndPage = 100,
+                Date = new DateOnly(2026, 11, 10)
+            });
+
+        await context.SaveChangesAsync();
+
+        var service = CreateService(context);
+
+        await service.UpdateAsync(
+            1,
+            1,
+            10,
+            null,
+            ReadingStatus.Reading,
+            totalPages: 200,
+            pagesRead: 20);
+
+        Assert.Equal(2, context.ReadingLogs.Count());
+
+        var ownLog = context.ReadingLogs
+            .Single(log => log.UserId == 1);
+
+        var otherLog = context.ReadingLogs
+            .Single(log => log.UserId == 2);
+
+        Assert.Equal(20, ownLog.EndPage);
+        Assert.Equal(100, otherLog.EndPage);
+    }
 }
