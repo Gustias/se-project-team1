@@ -54,6 +54,8 @@ public class ReadingProgressService
             throw new ReadingProgressAlreadyExistsException();
         }
 
+        ValidatePageCount(totalPages, pagesRead ?? 0);
+
         var entry = new ReadingProgress
         {
             UserId = userId,
@@ -114,6 +116,11 @@ public class ReadingProgressService
             {
                 pagesRead = finalTotalPages.Value;
             }
+        }
+
+        if (totalPages.HasValue || pagesRead.HasValue)
+        {
+            ValidatePageCount(totalPages ?? existing.TotalPages, pagesRead ?? existing.PagesRead);
         }
 
         existing.Progress = progress;
@@ -270,6 +277,14 @@ public class ReadingProgressService
             {
                 log.EndPage = newPagesRead;
             }
+        }
+    }
+
+    private static void ValidatePageCount(int? totalPages, int pagesRead)
+    {
+        if (totalPages.HasValue && pagesRead > totalPages.Value)
+        {
+            throw new InvalidReadingPageCountException();
         }
     }
 

@@ -13,7 +13,9 @@ export default function ProfilePage() {
     const controller = new AbortController();
 
     getUserProfile(id, controller.signal)
-      .then((profile) => setResult({ id, profile }))
+      .then((profile) => {
+        if (!controller.signal.aborted) setResult({ id, profile });
+      })
       .catch((error) => {
         if (!controller.signal.aborted) {
           setResult({ id, error: error.message });
@@ -29,7 +31,9 @@ export default function ProfilePage() {
     <div className="bc-theme bc-profile-search bc-profile-page">
       <Link to="/profiles">Back to search</Link>
 
-      {!profile && <p role="status">{error ?? "Loading profile…"}</p>}
+      {error ? (
+        <p className="bc-error-message" role="alert">{error}</p>
+      ) : !profile && <p role="status">Loading profile…</p>}
 
       {profile && (
         <>

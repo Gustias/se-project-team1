@@ -232,6 +232,9 @@ export default function ReadingStats({ user, loadingUser }) {
   const [totalPagesRead, setTotalPagesRead] = useState(0);
 
   const [ratingList, setRatingList] = useState([]);
+  const [ratingsLoading, setRatingsLoading] = useState(true);
+  const [ratingsError, setRatingsError] = useState("");
+  const [ratingsRetry, setRatingsRetry] = useState(0);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -239,28 +242,27 @@ export default function ReadingStats({ user, loadingUser }) {
   useEffect(() => {
     if (loadingUser || !user) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
 
     async function loadRatings() {
+      setRatingsLoading(true);
+      setRatingsError("");
+      setRatingList([]);
       try {
-        const data = await getRatingList();
-
-        if (!cancelled) {
-          setRatingList(data);
+        const data = await getRatingList(controller.signal);
+        if (!controller.signal.aborted) setRatingList(data);
+      } catch {
+        if (!controller.signal.aborted) {
+          setRatingsError("Could not load your book ratings.");
         }
-      } catch (err) {
-        if (!cancelled) {
-          console.error("Could not load ratings:", err);
-        }
+      } finally {
+        if (!controller.signal.aborted) setRatingsLoading(false);
       }
     }
 
-    loadRatings();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user, loadingUser]);
+    void loadRatings();
+    return () => controller.abort();
+  }, [user, loadingUser, ratingsRetry]);
 
   useEffect(() => {
     if (loadingUser || !user) return;
@@ -515,7 +517,22 @@ export default function ReadingStats({ user, loadingUser }) {
               <p>Your book ratings across all time.</p>
             </header>
 
-            {ratingList.length === 0 ? (
+            {ratingsLoading ? (
+              <p role="status">Loading ratings...</p>
+            ) : ratingsError ? (
+              <div className="bc-stats-state">
+                <EmptyState
+                  icon={AlertCircle}
+                  title="Could not load ratings"
+                  description={ratingsError}
+                  action={
+                    <Button onClick={() => setRatingsRetry((value) => value + 1)}>
+                      Try again
+                    </Button>
+                  }
+                />
+              </div>
+            ) : ratingList.length === 0 ? (
               <div className="bc-stats-state">
                 <EmptyState
                   icon={Star}

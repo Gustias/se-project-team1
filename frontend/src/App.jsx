@@ -1,5 +1,5 @@
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Navigate,
   Route,
@@ -92,36 +92,56 @@ function PageLoading() {
 function App() {
   const [user, setUser] = useState(null);
   const [loadingUser, setLoadingUser] = useState(true);
+  const [sessionError, setSessionError] = useState("");
+  const [logoutError, setLogoutError] = useState("");
+  const [sessionRetry, setSessionRetry] = useState(0);
+  const sessionRequestRef = useRef(null);
 
   const navigate = useNavigate();
 
   async function handleLogout() {
+    setLogoutError("");
     try {
       await logout();
+      sessionRequestRef.current?.abort();
+      setLoadingUser(false);
       setUser(null);
+      setSessionError("");
       navigate("/login");
-    } catch (error) {
-      console.error("Logout failed:", error);
+    } catch {
+      setLogoutError("Could not sign out. Please try again.");
     }
   }
 
+  function handleLogin(currentUser) {
+    sessionRequestRef.current?.abort();
+    setLoadingUser(false);
+    setUser(currentUser);
+    setSessionError("");
+    setLogoutError("");
+  }
+
   useEffect(() => {
+    const controller = new AbortController();
+    sessionRequestRef.current = controller;
     async function checkUser() {
+      setLoadingUser(true);
+      setSessionError("");
       try {
-        const currentUser = await getCurrentUser();
-        setUser(currentUser);
-      } catch (error) {
-        console.error(
-          "Failed to check current user:",
-          error
-        );
+        const currentUser = await getCurrentUser(controller.signal);
+        if (!controller.signal.aborted) setUser(currentUser);
+      } catch {
+        if (!controller.signal.aborted) {
+          setSessionError("Could not check your session. Please try again.");
+        }
       } finally {
-        setLoadingUser(false);
+        if (!controller.signal.aborted) setLoadingUser(false);
       }
     }
 
-    checkUser();
-  }, []);
+    void checkUser();
+    return () => controller.abort();
+  }, [sessionRetry]);
 
   return (
     <>
@@ -132,6 +152,25 @@ function App() {
       />
 
       <main className="container">
+        {(sessionError || logoutError) && (
+          <div className="bc-theme">
+            {sessionError && (
+              <>
+                <p className="bc-error-message" role="alert">{sessionError}</p>
+                <button
+                  type="button"
+                  className="bc-button bc-button--secondary bc-button--sm"
+                  onClick={() => setSessionRetry((value) => value + 1)}
+                >
+                  Try again
+                </button>
+              </>
+            )}
+            {logoutError && (
+              <p className="bc-error-message" role="alert">{logoutError}</p>
+            )}
+          </div>
+        )}
         <Suspense fallback={<PageLoading />}>
           <Routes>
             <Route
@@ -198,7 +237,7 @@ function App() {
 
             <Route
               path="/login"
-              element={<Login onLogin={setUser} />}
+              element={<Login onLogin={handleLogin} />}
             />
 
             <Route
