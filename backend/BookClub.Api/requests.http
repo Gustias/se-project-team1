@@ -1,8 +1,2 @@
-POST http://localhost:5027/api/book-ratings
-Content-Type: application/json
-
-{
-  "userId": 2,
-  "bookId": 4,
-  "rating": 5
-}
+# The maintained local smoke requests are in BookClub.Api.http.
+# Authentication, CSRF, and current API routes are documented in docs/api.md.
