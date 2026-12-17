@@ -1,6 +1,6 @@
-using System.Security.Claims;
 using BookClub.Api.Data;
 using BookClub.Api.DTOs;
+using BookClub.Api.Extensions;
 using BookClub.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -63,8 +63,13 @@ public class UsersController : ControllerBase
         int id,
         CancellationToken cancellationToken)
     {
-        var viewerId = int.Parse(
-            User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var authenticatedUserId = User.GetUserId();
+        if (authenticatedUserId is null)
+        {
+            return Unauthorized();
+        }
+
+        var viewerId = authenticatedUserId.Value;
 
         var userName = await _userManager.Users
             .Where(user => user.Id == id)

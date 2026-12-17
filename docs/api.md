@@ -3,12 +3,12 @@
 This document describes the current Book Club backend API.
 
 > Local backend ports may differ by development environment.  
-> Examples below use `http://localhost:5027`.
+> Examples below use `https://localhost:7211`.
 
 ## Base URL
 
 ```text
-http://localhost:5027
+https://localhost:7211
 ```
 
 During local development, CORS is enabled for:
@@ -18,6 +18,20 @@ http://localhost:5173
 ```
 
 ---
+
+# Authentication and authorization
+
+The browser uses an ASP.NET Core Identity cookie. Protected endpoints require an authenticated session. For state-changing REST requests (including registration, login and invitation preview), first obtain a token from `GET /api/auth/csrf`, retain its cookie, and send the returned token in the `X-CSRF-TOKEN` header. Fetch a fresh token after signing in or changing identity. Do not supply a user ID to act on behalf of another account.
+
+Local development uses the HTTPS API at `https://localhost:7211` and the Vite frontend at `https://localhost:5173`. The examples below use the HTTPS launch profile; authenticated requests must use HTTPS. Production requests use the same-origin Vercel `/api` proxy.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/auth/csrf` | Obtain antiforgery token |
+| POST | `/api/auth/register` | Register with userName, email, password |
+| POST | `/api/auth/login` | Sign in with email, password |
+| GET | `/api/auth/me` | Retrieve the current account |
+| POST | `/api/auth/logout` | Sign out |
 
 # Book Search
 
@@ -38,7 +52,7 @@ GET /api/books/search
 ## Example Request
 
 ```http
-GET http://localhost:5027/api/books/search?q=dune
+GET https://localhost:7211/api/books/search?q=dune
 ```
 
 ## Example Response
@@ -100,7 +114,7 @@ Search query cannot be empty.
 
 ```javascript
 const response = await fetch(
-    `http://localhost:5027/api/books/search?q=${encodeURIComponent(query)}`,
+    `https://localhost:7211/api/books/search?q=${encodeURIComponent(query)}`,
 );
 
 const books = await response.json();
@@ -345,7 +359,7 @@ GET /api/reading-progress/{id}
 ### Example
 
 ```http
-GET http://localhost:5027/api/reading-progress/1
+GET https://localhost:7211/api/reading-progress/1
 ```
 
 ### Success
@@ -389,7 +403,7 @@ PUT /api/reading-progress/{id}
 ### Example
 
 ```http
-PUT http://localhost:5027/api/reading-progress/1
+PUT https://localhost:7211/api/reading-progress/1
 Content-Type: application/json
 ```
 
@@ -488,7 +502,7 @@ Deleting a reading progress entry removes the book from the user's personal libr
 ### Example
 
 ```http
-DELETE http://localhost:5027/api/reading-progress/1
+DELETE https://localhost:7211/api/reading-progress/1
 ```
 
 ### Success
@@ -538,6 +552,58 @@ GET /api/reading-log/summary?from=2026-12-01&to=2026-12-31
 These limitations may be addressed in future user stories.
 
 ---
+
+# Clubs, discussions, ratings and profiles
+
+The following endpoints require authentication unless explicitly marked public. Private club access and owner-only management are enforced on the server. Missing or inaccessible club resources return 404 where applicable.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | `/api/books/{id}` | Saved book details (public) |
+| GET | `/api/works/{workId}` | Open Library work details (public) |
+| GET | `/api/editions/search?workId={id}&limit=20&offset=0` | Work editions (public) |
+| POST | `/api/book-ratings` | Submit a rating for a finished book (`bookId`, `rating`) |
+| GET | `/api/book-ratings/{id}` | Own rating |
+| GET | `/api/book-ratings/list` | Own ratings |
+| POST | `/api/reading-log` | Create reading log |
+| GET | `/api/reading-log/{id}` | Own reading log |
+| DELETE | `/api/reading-log/{id}` | Delete own reading log |
+| POST | `/api/book-clubs` | Create a club (`name`, `bookId`, `isPublic`) |
+| GET | `/api/book-clubs/mine` | Clubs the current user belongs to |
+| GET | `/api/book-clubs/discover` | Public club search, sort and pagination |
+| GET | `/api/book-clubs/{id}` | Club details for members |
+| POST | `/api/book-clubs/{id}/join` | Join a public club |
+| DELETE | `/api/book-clubs/{id}/leave` | Leave a club (owner cannot leave) |
+| PUT | `/api/book-clubs/{id}/visibility` | Owner changes visibility (`isPublic`) |
+| POST | `/api/book-clubs/{id}/invitations` | Owner creates private-club invitation |
+| GET | `/api/book-clubs/{id}/invitations` | Owner lists invitations |
+| DELETE | `/api/book-clubs/{id}/invitations/{invitationId}` | Owner revokes invitation |
+| POST | `/api/book-clubs/invitations/preview` | Preview invitation (`token`, public with CSRF) |
+| POST | `/api/book-clubs/invitations/accept` | Accept invitation (`token`) |
+| GET | `/api/book-clubs/{id}/discussions?page=1&pageSize=20` | Member's spoiler-filtered comments |
+| POST | `/api/book-clubs/{id}/discussions` | Member posts a comment |
+| GET | `/api/users/search?q={username}` | Search reader usernames |
+| GET | `/api/users/{id}` | Reader profile, ratings and visible clubs |
+| GET | `/health` | Database connectivity health check (public) |
+
+## Discussion request
+
+```json
+{
+  "content": "Thoughts after the first chapter.",
+  "requiredProgressPercent": 10
+}
+```
+
+Comments are limited to 4000 characters and the progress threshold is an integer from 0 to 100. A successful post returns 201 and the comment ID. Discussion pages contain the viewer's progress, pagination metadata and comments. A locked comment contains a null `content` field and `isSpoilerHidden: true`.
+
+## SignalR
+
+The authenticated hub is `/api/hubs/book-club-discussions` (long polling). The client invokes `JoinDiscussion(clubId)` and `SetTyping(isTyping)`. Notifications are `DiscussionChanged`, `UserTyping` and `UserStoppedTyping`. The former carries no comment content; the receiving browser fetches the discussion via the REST API. Membership is checked before joining and sending typing events, and current members are resolved before publication.
+
+## Reading page validation
+
+When the total page count is known, a create request or update of page counts cannot persist a number of pages read above the total. Invalid page-count combinations return 400. A transition from Reading to Read retains the existing completion behavior.
 
 # Endpoint Summary
 

@@ -109,7 +109,7 @@ Current examples:
 
 - BooksController
 - ReadingProgressController
-- BookRatingsControler
+- BookRatingsController
 
 Controllers should remain small and should not contain database or external API implementation details.
 
@@ -122,14 +122,14 @@ Services contain application logic and coordinate dependencies.
 ```text
 BooksController
       ↓
-BookService
+OpenLibraryService + OpenLibrarySearchCache
       ↓
 HttpClient
       ↓
 Open Library
 ```
 
-`BookService` performs the Open Library request and maps results into `BookSearchResultDto`.
+`OpenLibraryService` calls Open Library and maps external results into DTOs. `BookService` persists or retrieves referenced books in the local database.
 
 ### Reading Progress
 
@@ -209,9 +209,9 @@ Examples:
 - users;
 - books referenced by the application;
 - reading progress;
-- future personal-library state;
-- future ratings;
-- future club membership.
+- personal-library entries and reading logs;
+- ratings;
+- clubs, membership, invitations and discussion comments.
 
 The complete Open Library catalog should not be copied into PostgreSQL.
 
@@ -228,7 +228,7 @@ GET /api/books/search?q=dune
   ↓
 BooksController
   ↓
-BookService
+OpenLibraryService
   ↓
 HttpClient
   ↓
@@ -244,7 +244,7 @@ React
 Current search behavior:
 
 - the query is URL-encoded;
-- up to 20 results are requested;
+- up to 100 upstream results are requested by default, with up to 30 matching results returned;
 - entries without titles are filtered out;
 - authors are joined into one string;
 - cover IDs are mapped to Open Library cover URLs.
@@ -258,29 +258,12 @@ ASP.NET Core dependency injection provides dependencies to controllers and servi
 Conceptually:
 
 ```text
-BooksController
-    needs
-BookService
-
-ReadingProgressController
-    needs
-ReadingProgressService
-
-ReadingProgressService
-    needs
-AppDbContext
+BooksController → BookService → AppDbContext
+BooksController → OpenLibraryService → HttpClient
+ReadingProgressController → ReadingProgressService → AppDbContext
 ```
 
-`BookService` is registered as a typed `HttpClient`.
-
-Example:
-
-```csharp
-builder.Services.AddHttpClient<BookService>(client =>
-{
-    client.BaseAddress = new Uri("https://openlibrary.org/");
-});
-```
+`OpenLibraryService` is registered as a typed `HttpClient`; the application services use scoped dependencies.
 
 Database and application services are registered in `Program.cs`.
 
@@ -337,42 +320,22 @@ docs/api.md
 
 ## Current Product Flow
 
-The first development stage is focused on:
+A reader signs in, discovers a book, adds it to the library, records reading progress, marks it read and optionally rates it. Reading activity is summarized from reading logs. Readers can also create or join clubs and discuss their current book.
 
-```text
-Search for a book
-        ↓
-Add to Want to Read
-        ↓
-Mark as Finished
-        ↓
-Rate the book
-```
+## Book clubs and real-time discussions
 
-Reading progress and Open Library integration already provide part of the backend foundation.
+- Club services enforce membership and owner-only operations. Invitation tokens permit controlled access to private clubs.
+- The discussion service filters comment content on the server according to the authenticated reader's progress for the club book.
+- `BookClubDiscussionHub` authenticates each connection and verifies membership. `DiscussionRealtimeNotifier` resolves current member groups before sending a comment-change notification or typing event.
+- A notification carries no comment body. Clients retrieve the current spoiler-filtered discussion page through the REST API.
+- SignalR uses long polling through the Vercel proxy and reconnects when the connection is interrupted. The current deployment uses a single backend instance.
 
-The next architecture work should prioritize completing this end-to-end flow before introducing more advanced social functionality.
+## Authentication and observability
+
+ASP.NET Core Identity manages user accounts and cookie sessions. State-changing REST requests require an antiforgery token. Personal data operations derive the user ID from the authenticated principal, not the request body.
+
+EF Core migrations run automatically on startup. OpenTelemetry exports application metrics, traces and logs to Grafana Cloud when configured.
 
 ## Future Architecture
 
-Later features may introduce:
-
-- book club services;
-- membership models;
-- discussions;
-- spoiler-safe comments;
-- statistics;
-- events;
-- map integration.
-
-New features should continue using the same general layering:
-
-```text
-Controller
-    ↓
-Service
-    ↓
-Database / External Integration
-```
-
-The architecture should remain as simple as possible until additional complexity is required.
+Possible future work includes independent reading history corrections and rereading sessions, friends' progress, events and map integration. New features should preserve the existing service and data-access boundaries.

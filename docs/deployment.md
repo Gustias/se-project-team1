@@ -1,4 +1,4 @@
-﻿# BookClub Deployment
+# BookClub Deployment
 
 ## Infrastructure
 
@@ -70,10 +70,10 @@ Production uses PostgreSQL hosted by Neon.
 
 Development and production databases should remain isolated.
 
-Apply pending EF Core migrations before deploying
-backend changes that require a new database schema.
-
-Always verify the target database before applying migrations.
+Pending EF Core migrations are applied automatically during API startup.
+A migration failure prevents successful startup. Verify the target database,
+review schema changes before deployment, and inspect startup logs and `/health`
+after the deployment.
 
 ## Authentication and security
 
@@ -86,6 +86,14 @@ Always verify the target database before applying migrations.
 
 Forwarded-header processing relies on Railway's managed
 proxy and network isolation.
+
+## Real-time discussions
+
+The frontend connects to `/api/hubs/book-club-discussions` through the same Vercel API proxy. The hub uses authenticated cookies and SignalR long polling; comment content is never broadcast by the hub. Each member retrieves comments through the spoiler-filtered REST API.
+
+The production frontend origin is allowlisted by the API. Additional trusted origins can be configured through `DiscussionRealtime__AllowedOrigins__0` and subsequent indexed settings. Keep the list restricted to trusted deployments. Preview deployments may require explicit allowlisting.
+
+Verify the real-time flow using two separate test accounts: comment delivery, typing indicators, reconnection, membership isolation and spoiler filtering. Do not rely solely on a successful build to verify the proxy behavior.
 
 ## Persistent storage
 
@@ -124,7 +132,7 @@ After deploying, verify:
 
 ## Known limitations
 
-- Database migrations are currently applied manually.
+- Automatic startup migrations require a valid database connection and migration permissions.
 - Persistent volume deployments may cause brief downtime.
-- Backend scaling requires a shared Data Protection key store.
+- Backend scaling requires a shared Data Protection key store and a SignalR scale-out strategy; the current configuration uses one backend replica.
 - Production runtime versions must be monitored for security updates.

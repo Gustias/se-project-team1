@@ -1,59 +1,36 @@
 # Book Club
 
-A university Software Engineering team project for discovering books, managing a personal reading library, and building toward social book-club features.
+BookClub is a university Software Engineering team project for discovering books, tracking personal reading activity, and reading together in book clubs.
 
-## Current Scope
+## Problem and value proposition
 
-The first development stage focuses on the core personal-library flow:
+Readers often use separate tools to discover books, maintain reading lists and discuss books with other people. In group discussions, readers at different stages can unintentionally reveal spoilers. BookClub combines a personal reading library with club discussions that respect each member's reading progress.
 
-- Search for books
-- Add books to a **Want to Read** list
-- Remove books from the **Want to Read** list
-- Mark books as finished
-- Rate finished books from **1 to 5**
+## Current MVP
 
-The backend already supports real book search through Open Library and reading-progress CRUD operations. The remaining first-stage work is focused on connecting the frontend and implementing the personal-library features above.
+- Account registration, login, logout and persistent cookie-based sessions.
+- Book discovery through Open Library, including book details, editions and covers.
+- Personal library with Want to Read, Reading and Read statuses.
+- Reading progress, page counts, last chapter and book ratings.
+- Reading activity statistics and correction of recorded progress; removing a library entry preserves reading history.
+- Public and private book clubs, discovery, membership and secure invitation links.
+- Club discussions with server-side, progress-based spoiler filtering.
+- Real-time discussion updates and typing indicators using ASP.NET Core SignalR.
+- Reader search and profiles; private clubs are visible only to fellow members.
+- Automated EF Core migrations, CI builds, backend tests, formatting and frontend lint checks.
+- OpenTelemetry and Grafana Cloud monitoring.
 
-## Current Backend Features
+## Deployment
 
-- ASP.NET Core REST API
-- Entity Framework Core
-- PostgreSQL database support
-- Neon-compatible database connection
-- Real Open Library book search
-- Reading progress create, read, update, and delete endpoints
-- DTO-based API responses
-- React development CORS configuration
-- .NET User Secrets for database credentials
-- User registration, login, and logout using ASP.NET Core Identity
-- Cookie-based authentication
-- CSRF protection
-- Application monitoring with OpenTelemetry and Grafana Cloud
-- Book search and cache performance metrics
+- [Live application](https://bookclub-three-umber.vercel.app)
+- Vercel frontend, Railway API and Neon PostgreSQL database.
+- See [deployment documentation](docs/deployment.md) for configuration and verification.
 
-## Current Frontend Features
+## Planned features and known limitations
 
-- Book search using Open Library
-- Book details and cover images
-- Adding books to a personal reading list
-- Changing reading status
-- Rating books from 1 to 5
-- User registration and login pages
-- Logout functionality
-- Displaying the logged-in user's name
-- Keeping users logged in after refreshing the page
-
-## Planned Features
-
-Later development may include:
-
-- Book clubs
-- Public and private clubs
-- Progress-based discussions
-- Spoiler-safe comments
-- Reading statistics
-- Book-related events
-- Event map integration
+- Editing individual reading history entries and tracking separate rereading sessions (#101 and follow-up work).
+- Friends' reading progress, in-person club meetings and map-based event discovery.
+- Genre statistics and a distinct count of books finished in a period are not implemented; the current dashboard reports books with recorded reading activity.
 
 ## Tech Stack
 
@@ -170,7 +147,7 @@ Example:
 ]
 ```
 
-The search currently requests up to 30 results.
+The search requests up to 100 upstream results by default and returns up to 30 matching results.
 
 ### Work Details
 
@@ -338,11 +315,7 @@ ASP.NET Core Identity is used to store user accounts.
 The Identity migration renames the existing `Users` table to
 `AspNetUsers` and creates additional Identity tables.
 
-The migration was tested on a separate Neon database branch
-(`feature/user-authentication`).
-
-Do not apply this migration to the shared Neon database
-until the team is ready to merge and apply these changes.
+Identity migrations are included in the automatic startup migration process. Use isolated development databases and verify the target connection before starting the API.
 
 ## Observability and Monitoring
 
@@ -528,7 +501,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full team workflow.
 | [API Documentation](docs/api.md)     | Endpoints, request bodies, responses, and status codes |
 | [Architecture](docs/architecture.md) | High-level application structure and responsibilities  |
 | [Contributing](CONTRIBUTING.md)      | Branches, commits, Pull Requests, and review workflow  |
-| [CI](docs/ci.md)                     | Pull request checks, quality gates, and how to run them locally |
+| [CI](docs/ci.md) | Pull request checks, quality gates, and how to run them locally |
+| [Deployment](docs/deployment.md) | Production configuration and verification |
+| [Tests](docs/tests.md) | Test setup and coverage reports |
+| [Lab 3 stability audit](docs/lab3-stability-audit.md) | Verification checklist and known limitations |
 
 Documentation should be updated in the same Pull Request whenever API contracts, setup requirements, or architecture change.
 
@@ -547,16 +523,6 @@ Code is integrated through Pull Requests and peer review.
 
 ## Development Status
 
-Current priority:
+The Lab 3 MVP is implemented. Final verification focuses on the complete application flows, coding style, test coverage and the demonstration video.
 
-```text
-Search for a book
-        ↓
-Add to Want to Read
-        ↓
-Mark as Finished
-        ↓
-Rate the book
-```
-
-The backend and frontend foundations are in place. The next major milestone is fully completing personal-library features.
+See the [Lab 3 stability audit](docs/lab3-stability-audit.md) for the verification checklist and outstanding evidence. Planned features are tracked separately and are not represented as completed functionality.

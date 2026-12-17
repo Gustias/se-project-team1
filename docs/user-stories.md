@@ -8,6 +8,7 @@ The application is intended for people who read books, want to track their readi
 
 - **Implemented** - currently available and demonstrable in the application.
 - **In Progress** - currently being developed.
+- **Partially Implemented** - the core flow exists, but not all acceptance criteria are available.
 - **Planned** - planned for a later development stage.
 
 ---
@@ -45,7 +46,7 @@ As a new user, I want to create an account so that I can use personalized featur
 - Duplicate accounts are not created for the same credentials.
 - After successful registration, the user can use their account to log in.
 
-**Status:** Planned
+**Status:** Implemented
 
 ---
 
@@ -63,7 +64,7 @@ As a user, I want to log in to my account so that I can access my personal libra
 - The authenticated user remains logged in while using the application.
 - Account-specific data is available only to the authenticated user.
 
-**Status:** Planned
+**Status:** Implemented
 
 ---
 
@@ -168,7 +169,7 @@ As a user, I want to record how many pages of a book I have read so that I can t
 - The number of pages read cannot be negative.
 - The number of pages read cannot exceed the total number of pages in the book.
 
-**Status:** Planned
+**Status:** Implemented
 
 ---
 
@@ -186,7 +187,7 @@ As a user, I want to see my reading progress as a percentage so that I can under
 - The percentage updates when reading progress changes.
 - The displayed progress cannot exceed 100%.
 
-**Status:** Planned
+**Status:** Implemented
 
 ---
 
@@ -204,7 +205,7 @@ As a user, I want to create a book club so that I can read and discuss books tog
 - The creator becomes a member of the club.
 - The created club can be viewed after creation.
 
-**Status:** Planned
+**Status:** Implemented
 
 ---
 
@@ -222,7 +223,7 @@ As a club creator, I want to choose whether my club is public or private so that
 - The club's visibility is displayed to users.
 - The selected visibility is stored with the club.
 
-**Status:** Planned
+**Status:** Implemented
 
 ---
 
@@ -240,7 +241,7 @@ As a club member, I want to post comments and insights about a book so that I ca
 - Each comment displays its author.
 - Comments remain available when the discussion is opened again.
 
-**Status:** Planned
+**Status:** Implemented
 
 ---
 
@@ -258,7 +259,7 @@ As a club member, I want discussion comments to respect my reading progress so t
 - Comments become available after the user reaches the required progress.
 - Users who have already reached the required progress can view the comment normally.
 
-**Status:** Planned
+**Status:** Implemented
 
 ---
 
@@ -277,6 +278,8 @@ As a user, I want to see my friends' reading progress so that I can follow how f
 
 **Status:** Planned
 
+Reader search and profiles are available, but a friends relationship and friends' reading progress are not implemented.
+
 ---
 
 ## US-16 - View personal reading statistics
@@ -293,7 +296,9 @@ As a user, I want to view statistics about my reading activity so that I can und
 - The user can see their highest-rated books.
 - The user can see their lowest-rated books.
 
-**Status:** Implemented
+**Status:** Partially Implemented
+
+The current dashboard shows days read, books with recorded activity, pages read and highest/lowest ratings. It does not yet show a distinct finished-book count or genre statistics.
 
 ---
 

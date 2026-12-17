@@ -17,7 +17,7 @@ export default function ProfileSearch() {
     const timer = setTimeout(async () => {
       try {
         const users = await searchUsers(term, controller.signal);
-        setResult({ term, users, error: "" });
+        if (!controller.signal.aborted) setResult({ term, users, error: "" });
       } catch (error) {
         if (!controller.signal.aborted) {
           setResult({ term, users: [], error: error.message });
@@ -56,7 +56,7 @@ export default function ProfileSearch() {
         onChange={(event) => setQuery(event.target.value)}
       />
 
-      <p role="status">{status}</p>
+      <p role={result.term === term && result.error ? "alert" : "status"}>{status}</p>
 
       {term.length >= 2 && result.term === term && (
         <ul>

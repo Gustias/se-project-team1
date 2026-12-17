@@ -62,9 +62,10 @@ export async function logout() {
   return handle(response);
 }
 
-export async function getCurrentUser() {
+export async function getCurrentUser(signal) {
   const response = await fetch(`${BASE_URL}/api/auth/me`, {
     credentials: "include",
+    signal,
   });
 
   if (response.status === 401) {

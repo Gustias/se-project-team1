@@ -341,7 +341,7 @@ function PersonalLibrary() {
       setRatingsError(false);
 
       try {
-        const currentUser = await client.getCurrentUser();
+        const currentUser = await client.getCurrentUser(controller.signal);
 
         if (controller.signal.aborted) {
           return;
@@ -355,19 +355,20 @@ function PersonalLibrary() {
 
         const library = await client.getPersonalLibrary(controller.signal);
 
+        if (controller.signal.aborted) return;
         setItems(library);
 
         try {
           const ratingList = await client.getRatingList(controller.signal);
 
-          setRatings(ratingList);
+          if (!controller.signal.aborted) setRatings(ratingList);
         } catch (err) {
-          if (err.name !== "AbortError") {
+          if (!controller.signal.aborted && err.name !== "AbortError") {
             setRatingsError(true);
           }
         }
       } catch (err) {
-        if (err.name !== "AbortError") {
+        if (!controller.signal.aborted && err.name !== "AbortError") {
           setError(err.message || "Could not load your library.");
         }
       } finally {
